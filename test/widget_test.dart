@@ -1,0 +1,39 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:renewal_steward/app.dart';
+import 'package:renewal_steward/data/app_database.dart';
+import 'package:renewal_steward/providers.dart';
+import 'package:renewal_steward/services/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('empty dashboard shows attention summary and inventory entry', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          databaseProvider.overrideWith((ref) => db),
+          notificationServiceProvider.overrideWithValue(NotificationService()),
+        ],
+        child: const RenewalStewardApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('总览'), findsWidgets);
+    expect(find.text('需要留意'), findsOneWidget);
+    expect(find.text('最近没有即将到期的项目。'), findsWidgets);
+    expect(find.text('帐盘入口'), findsOneWidget);
+    expect(find.text('帐盘'), findsWidgets);
+    expect(find.text('流水'), findsWidgets);
+    expect(find.text('我的'), findsWidgets);
+    expect(find.text('添加'), findsWidgets);
+  });
+}

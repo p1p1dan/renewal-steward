@@ -1,0 +1,15 @@
+services:
+  sync:
+    build: .
+    image: renewal-steward-sync:1.1.0
+    ports:
+      - "${SYNC_PORT:-8787}:8787"
+    environment:
+      API_TOKEN: ${API_TOKEN}
+      DATA_DIR: /data
+    volumes:
+      - sync-data:/data
+    restart: unless-stopped
+
+volumes:
+  sync-data:

@@ -1,0 +1,13 @@
+{
+  "name": "renewal-steward-sync",
+  "main": "worker.js",
+  "compatibility_date": "2024-11-11",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "renewal-steward",
+      "database_id": "1eaf22b2-8373-4332-99c0-e2c126855bfa"
+    }
+  ]
+}

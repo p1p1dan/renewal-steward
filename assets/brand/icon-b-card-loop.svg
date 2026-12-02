@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+
+  <defs>
+    <radialGradient id="bg" cx="40%" cy="34%" r="78%">
+      <stop offset="0%" stop-color="#14807B"/>
+      <stop offset="100%" stop-color="#0B5552"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <path d="M 805.583 695.500 A 339.000 339.000 0 1 1 667.071 224.547 L 671.810 215.334 L 742.372 330.522 L 628.481 299.563 L 633.220 290.351 A 265.000 265.000 0 1 0 741.497 658.500 A 37.000 37.000 0 0 1 805.583 695.500 Z" fill="#F4F7F6"/>
+  <rect x="398.00" y="384.00" width="228.00" height="292.00" rx="36.00" fill="#F4F7F6"/>
+  <path d="M 434.000 384.000 L 590.000 384.000 A 36.000 36.000 0 0 1 626.000 420.000 L 626.000 436.000 L 398.000 436.000 L 398.000 420.000 A 36.000 36.000 0 0 1 434.000 384.000 Z" fill="#D4B07A"/>
+
+</svg>
