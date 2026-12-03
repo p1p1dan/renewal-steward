@@ -3,10 +3,10 @@
     "short_name": "续费管家",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#1B2B86",
-    "theme_color": "#1B2B86",
+    "background_color": "#F4F6F5",
+    "theme_color": "#123B36",
     "description": "本地优先的资产、续费与记账工具。数据只保存在这台设备上。",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

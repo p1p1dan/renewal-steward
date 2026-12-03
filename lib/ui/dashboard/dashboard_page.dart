@@ -29,10 +29,7 @@ class DashboardPage extends ConsumerWidget {
     final snap = ref.watch(snapshotProvider);
     final settings = ref.watch(settingsProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('续费管家'),
-        actions: addTextAction(context),
-      ),
+      appBar: AppBar(title: const Text('总览'), actions: addTextAction(context)),
       body: snap.when(
         loading: () => const DashboardPlaceholder(),
         error: (e, _) => Center(child: Text('加载失败：$e')),
@@ -75,92 +72,161 @@ class _DashboardBody extends StatelessWidget {
       fx: fx,
     );
     final colors = AppColors.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= kMediumBreakpoint;
-    final attention = SummaryCard(
-      onTap: () => context.push('/todos'),
-      child: _AttentionCard(overdue: overdue, soon: soon),
-    );
-    final kpi = SummaryCard(
-      onTap: () => context.go('/ledger'),
-      child: _MonthKpi(
-        display: display,
-        expense: totals.expense,
-        income: totals.income,
-        balance: totals.profit,
-        estimateCount: summary.estimateCount,
-      ),
-    );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-      children: [
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: attention),
-              const SizedBox(width: 12),
-              Expanded(child: kpi),
-            ],
-          )
-        else ...[
-          attention,
-          const SizedBox(height: 12),
-          kpi,
-        ],
-        const SizedBox(height: 20),
-        Text('帐盘入口', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        _InventoryGrid(
-          wide: wide,
-          items: [
-            _Inv('团队', data.managedTeams.length, '/teams', Icons.groups_outlined),
-            _Inv('服务器', data.servers.length, '/servers', Icons.dns_outlined),
-            _Inv('域名', data.domains.length, '/domains', Icons.language_outlined),
-            _Inv('静态 IP', data.ips.length, '/ips', Icons.router_outlined),
-            _Inv('订阅', data.subscriptions.length, '/subscriptions', Icons.subscriptions_outlined),
-            _Inv('信用卡', data.cards.length, '/cards', Icons.credit_card_outlined),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text('待办', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        if (todos.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              '最近没有即将到期的项目。',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.muted),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= kMediumBreakpoint;
+        final twoColumn = constraints.maxWidth >= 700;
+        final attention = SummaryCard(
+          color: colors.deep,
+          onTap: () => context.push('/todos'),
+          padding: const EdgeInsets.all(24),
+          child: _AttentionCard(overdue: overdue, soon: soon),
+        );
+        final kpi = SummaryCard(
+          onTap: () => context.go('/ledger'),
+          padding: const EdgeInsets.all(24),
+          child: _MonthKpi(
+            display: display,
+            expense: totals.expense,
+            income: totals.income,
+            balance: totals.profit,
+            estimateCount: summary.estimateCount,
+          ),
+        );
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(wide ? 28 : 16, 12, wide ? 28 : 16, 40),
+          children: [
+            Text(
+              '续费与收支，尽在掌握。',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-          )
-        else ...[
-          AdaptiveResourceCollection(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            items: [
-              for (final item in todos.take(wide ? 8 : 5))
-                ResourceCardData(
-                  title: item.title,
-                  subtitle: item.subtitle,
-                  expiry: item.expiry,
-                  fee: item.fee,
-                  currency: item.currency,
-                  display: display,
-                  fx: fx,
-                  onTap: () => _open(context, item),
+            const SizedBox(height: 6),
+            Text(
+              '${now.year} 年 ${now.month} 月 ${now.day} 日 · 查看近期续费与本月收支',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colors.muted),
+            ),
+            const SizedBox(height: 24),
+            if (twoColumn)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 6, child: attention),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 5, child: kpi),
+                  ],
                 ),
+              )
+            else ...[
+              attention,
+              const SizedBox(height: 14),
+              kpi,
             ],
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => context.push('/todos'),
-              child: const Text('查看全部待办'),
+            const SizedBox(height: 30),
+            Text('帐盘入口', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 14),
+            _InventoryGrid(
+              wide: wide,
+              items: [
+                _Inv(
+                  '团队',
+                  data.managedTeams.length,
+                  '/teams',
+                  Icons.groups_outlined,
+                ),
+                _Inv(
+                  '服务器',
+                  data.servers.length,
+                  '/servers',
+                  Icons.dns_outlined,
+                ),
+                _Inv(
+                  '域名',
+                  data.domains.length,
+                  '/domains',
+                  Icons.language_outlined,
+                ),
+                _Inv('静态 IP', data.ips.length, '/ips', Icons.router_outlined),
+                _Inv(
+                  '订阅',
+                  data.subscriptions.length,
+                  '/subscriptions',
+                  Icons.subscriptions_outlined,
+                ),
+                _Inv(
+                  '信用卡',
+                  data.cards.length,
+                  '/cards',
+                  Icons.credit_card_outlined,
+                ),
+              ],
             ),
-          ),
-        ],
-      ],
+            const SizedBox(height: 30),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '待办',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (todos.isNotEmpty)
+                  TextButton(
+                    onPressed: () => context.push('/todos'),
+                    child: const Text('查看全部待办'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (todos.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.tint,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_outline_rounded, color: colors.ink),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '最近没有即将到期的项目。',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colors.body),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              AdaptiveResourceCollection(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                items: [
+                  for (final item in todos.take(wide ? 8 : 5))
+                    ResourceCardData(
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      expiry: item.expiry,
+                      fee: item.fee,
+                      currency: item.currency,
+                      display: display,
+                      fx: fx,
+                      onTap: () => _open(context, item),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -186,10 +252,7 @@ class _DashboardBody extends StatelessWidget {
 }
 
 class _AttentionCard extends StatelessWidget {
-  const _AttentionCard({
-    required this.overdue,
-    required this.soon,
-  });
+  const _AttentionCard({required this.overdue, required this.soon});
 
   final int overdue;
   final int soon;
@@ -197,42 +260,56 @@ class _AttentionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final String text;
-    if (overdue == 0 && soon == 0) {
-      text = '最近没有即将到期的项目。';
-    } else if (overdue > 0 && soon > 0) {
-      text = '有 $overdue 项已逾期，*暂存*';
-    } else if (overdue > 0) {
-      text = '有 $overdue 项已逾期。';
-    } else {
-      text = '有 $soon 项将在 14 天内到期。';
-    }
-
-    final lines = <InlineSpan>[];
-    if (overdue > 0 && soon > 0) {
-      lines.addAll([
-        TextSpan(text: '有 $overdue 项已逾期。\n'),
-        TextSpan(text: '$soon 项将在 14 天内到期。'),
-      ]);
-    } else {
-      lines.add(TextSpan(text: text));
-    }
+    final title = overdue > 0
+        ? '$overdue 项已逾期'
+        : (soon > 0 ? '$soon 项即将到期' : '近期无需处理');
+    final subtitle = overdue > 0 && soon > 0
+        ? '$soon 项将在 14 天内到期'
+        : (overdue > 0
+              ? '优先处理这些项目，避免服务中断'
+              : (soon > 0 ? '未来 14 天需要留意' : '最近没有即将到期的项目。'));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('需要留意', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 6),
-        Text.rich(
-          TextSpan(
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: overdue > 0
-                  ? colors.overdue
-                  : (soon > 0 ? colors.due : colors.body),
-              fontWeight: FontWeight.w500,
+        Row(
+          children: [
+            Icon(
+              Icons.notifications_none_rounded,
+              color: colors.onDeep.withValues(alpha: 0.72),
+              size: 20,
             ),
-            children: lines,
-          ),
+            const SizedBox(width: 8),
+            Text(
+              '需要留意',
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: colors.onDeep.withValues(alpha: 0.72)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(color: colors.onDeep),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: colors.onDeep.withValues(alpha: 0.66)),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            Text(
+              '查看全部待办',
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: colors.onDeep),
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.arrow_forward_rounded, color: colors.onDeep, size: 18),
+          ],
         ),
       ],
     );
@@ -260,30 +337,51 @@ class _MonthKpi extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '本月（${currencyNoun(display)}）',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _KpiCell(label: '支出', amount: expense, display: display)),
-            Expanded(child: _KpiCell(label: '收入', amount: income, display: display)),
+            Expanded(
+              child: Text(
+                '本月（${currencyNoun(display)}）',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            Icon(Icons.receipt_long_outlined, color: colors.muted, size: 20),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          '支出',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.muted),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          formatMoney(expense, display),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontFeatures: kTabularFigures),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: _KpiCell(label: '收入', amount: income, display: display),
+            ),
             Expanded(
               child: _KpiCell(
                 label: '结余',
                 amount: balance,
                 display: display,
                 signed: true,
-                color: balance < 0 ? colors.overdue : null,
+                color: balance < 0 ? colors.overdue : colors.ink,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(
           estimateCount == 0 ? '估算未计入结余' : '$estimateCount 笔估算未计入结余',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.muted),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.muted),
         ),
       ],
     );
@@ -308,18 +406,22 @@ class _KpiCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = formatMoney(amount.abs(), display);
-    final shown = signed ? (amount > 0 ? '+$text' : (amount < 0 ? '-$text' : text)) : text;
+    final shown = signed
+        ? (amount > 0 ? '+$text' : (amount < 0 ? '-$text' : text))
+        : text;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.of(context).muted),
+        ),
         const SizedBox(height: 4),
         Text(
           shown,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: color,
-            fontFeatures: kTabularFigures,
-          ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: color, fontFeatures: kTabularFigures),
         ),
       ],
     );
@@ -343,39 +445,47 @@ class _InventoryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final columns = wide ? 3 : 2;
     return GridView.count(
-      crossAxisCount: columns,
+      crossAxisCount: wide ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: wide ? 2.6 : 2.2,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
+      childAspectRatio: wide ? 2.7 : 1.65,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
       children: [
         for (final item in items)
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => context.push(item.path),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Row(
-                    children: [
-                      Icon(item.icon, color: colors.ink, size: 22),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(item.label, style: Theme.of(context).textTheme.bodyLarge),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: colors.tint,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      Text(
-                        '${item.count}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontFeatures: kTabularFigures,
-                        ),
+                      child: Icon(item.icon, color: colors.ink, size: 21),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        item.label,
+                        style: Theme.of(context).textTheme.labelLarge,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${item.count}',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontFeatures: kTabularFigures),
+                    ),
+                  ],
                 ),
               ),
             ),

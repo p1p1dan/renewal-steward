@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -20,12 +19,23 @@ class ExpiryBadge extends StatelessWidget {
     final label = compact
         ? daysUntilLabel(expiry)
         : '${daysUntilLabel(expiry)}${expiry == null ? '' : '  ${formatIso(expiry!)}'}';
-    return Text(
-      label,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: color,
-        fontWeight: FontWeight.w600,
-        fontFeatures: kTabularFigures,
+    final attention = days != null && days <= 14;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 11,
+        vertical: compact ? 5 : 7,
+      ),
+      decoration: BoxDecoration(
+        color: attention ? color.withValues(alpha: 0.10) : colors.tint,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontFeatures: kTabularFigures,
+        ),
       ),
     );
   }

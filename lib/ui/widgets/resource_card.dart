@@ -4,9 +4,8 @@ import '../../core/enums.dart';
 import '../../core/fx.dart';
 import '../../core/money.dart';
 import '../../theme/app_theme.dart';
-import 'remaining_time.dart';
+import 'expiry_badge.dart';
 
-/// Data for one resource in a list or card grid.
 class ResourceCardData {
   const ResourceCardData({
     required this.title,
@@ -34,13 +33,16 @@ class ResourceCardData {
 String? feeLabelOf(ResourceCardData item) {
   if (item.fee == null || item.currency == null) return null;
   if (item.display != null && item.fx != null) {
-    final converted = item.fx!.convert(item.fee!, item.currency!, item.display!);
+    final converted = item.fx!.convert(
+      item.fee!,
+      item.currency!,
+      item.display!,
+    );
     return formatMoney(converted, item.display!, withCode: true);
   }
   return formatMoney(item.fee!, item.currency!);
 }
 
-/// A Material 3 card showing title, remaining time and fee at a glance.
 class ResourceCard extends StatelessWidget {
   const ResourceCard({super.key, required this.item});
 
@@ -58,40 +60,44 @@ class ResourceCard extends StatelessWidget {
           builder: (context, constraints) {
             final bounded = constraints.maxHeight.isFinite;
             return ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 112),
+              constraints: const BoxConstraints(minHeight: 142),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
-                  mainAxisAlignment: bounded
-                      ? MainAxisAlignment.spaceBetween
-                      : MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.titleMedium,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (item.subtitle != null && item.subtitle!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            item.subtitle!.trim(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colors.muted,
-                            ),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.titleMedium,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.muted,
+                          size: 20,
+                        ),
                       ],
                     ),
-                    if (!bounded) const SizedBox(height: 10),
+                    if (item.subtitle != null &&
+                        item.subtitle!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        item.subtitle!.trim(),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.muted),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    if (bounded) const Spacer() else const SizedBox(height: 20),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -99,17 +105,22 @@ class ResourceCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               feeLine,
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontFeatures: kTabularFigures,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    fontFeatures: kTabularFigures,
+                                    letterSpacing: -0.2,
+                                  ),
                             ),
                           )
                         else
                           const Spacer(),
                         if (item.showExpiry)
-                          RemainingTime(expiry: item.expiry)
+                          ExpiryBadge(expiry: item.expiry, compact: true)
                         else
-                          Icon(Icons.chevron_right, color: colors.muted),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.muted,
+                          ),
                       ],
                     ),
                   ],
@@ -123,12 +134,11 @@ class ResourceCard extends StatelessWidget {
   }
 }
 
-/// Wide screens: a card grid. Narrow screens: a single-column card stack.
 class AdaptiveResourceCollection extends StatelessWidget {
   const AdaptiveResourceCollection({
     super.key,
     required this.items,
-    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 32),
     this.shrinkWrap = false,
     this.physics,
   });
@@ -148,7 +158,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 12.0;
+        const gap = 14.0;
         final width = constraints.maxWidth;
         final columns = columnsFor(width);
         if (shrinkWrap) {
@@ -186,7 +196,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            childAspectRatio: 1.7,
+            childAspectRatio: 1.75,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) => ResourceCard(item: items[i]),
@@ -196,23 +206,28 @@ class AdaptiveResourceCollection extends StatelessWidget {
   }
 }
 
-/// Surface card used on the dashboard for summary blocks.
 class SummaryCard extends StatelessWidget {
-  const SummaryCard({super.key, required this.child, this.onTap});
+  const SummaryCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color,
+    this.padding = const EdgeInsets.all(20),
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final Color? color;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      color: color,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: child,
-        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

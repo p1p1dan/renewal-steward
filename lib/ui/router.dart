@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../theme/tokens.dart';
 import 'assets/assets_hub_page.dart';
 import 'cards/card_detail_page.dart';
 import 'cards/card_edit_page.dart';
@@ -32,7 +34,11 @@ import 'subscriptions/subscription_detail_page.dart';
 import 'subscriptions/subscription_edit_page.dart';
 import 'subscriptions/subscription_list_page.dart';
 import 'teams/team_list_page.dart';
+import 'widgets/content_width.dart';
 import 'wizard/team_wizard_page.dart';
+
+Widget _form(Widget page) => ContentWidth(maxWidth: kFormMaxWidth, child: page);
+Widget _detail(Widget page) => ContentWidth(maxWidth: 960, child: page);
 
 GoRouter createRouter({String initialLocation = '/dashboard'}) {
   return GoRouter(
@@ -48,6 +54,10 @@ GoRouter createRouter({String initialLocation = '/dashboard'}) {
                 path: '/dashboard',
                 builder: (context, state) => const DashboardPage(),
               ),
+              GoRoute(
+                path: '/todos',
+                builder: (context, state) => const TodosPage(),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -56,6 +66,191 @@ GoRouter createRouter({String initialLocation = '/dashboard'}) {
                 path: '/assets',
                 builder: (context, state) => const AssetsHubPage(),
               ),
+              GoRoute(
+                path: '/wizard',
+                builder: (context, state) => _detail(const TeamWizardPage()),
+              ),
+              GoRoute(
+                path: '/cards',
+                builder: (context, state) => const CardListPage(),
+              ),
+              GoRoute(
+                path: '/cards/new',
+                builder: (context, state) => _form(const CardEditPage()),
+              ),
+              GoRoute(
+                path: '/cards/:id',
+                builder: (context, state) => _detail(
+                  CardDetailPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/cards/:id/edit',
+                builder: (context, state) => _form(
+                  CardEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/domains',
+                builder: (context, state) => const DomainListPage(),
+              ),
+              GoRoute(
+                path: '/domains/new',
+                builder: (context, state) => _form(const DomainEditPage()),
+              ),
+              GoRoute(
+                path: '/domains/:id',
+                builder: (context, state) => _detail(
+                  DomainDetailPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/domains/:id/edit',
+                builder: (context, state) => _form(
+                  DomainEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/ips',
+                builder: (context, state) => const IpListPage(),
+              ),
+              GoRoute(
+                path: '/ips/new',
+                builder: (context, state) => _form(const IpEditPage()),
+              ),
+              GoRoute(
+                path: '/ips/:id',
+                builder: (context, state) => _detail(
+                  IpDetailPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/ips/:id/edit',
+                builder: (context, state) => _form(
+                  IpEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/servers',
+                builder: (context, state) => const ServerListPage(),
+              ),
+              GoRoute(
+                path: '/servers/new',
+                builder: (context, state) => _form(const ServerEditPage()),
+              ),
+              GoRoute(
+                path: '/servers/:id',
+                builder: (context, state) => _detail(
+                  ServerDetailPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/servers/:id/edit',
+                builder: (context, state) => _form(
+                  ServerEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/servers/:serverId/apps/new',
+                builder: (context, state) => _form(
+                  AppEditPage(
+                    serverId: int.parse(state.pathParameters['serverId']!),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/apps/:id/edit',
+                builder: (context, state) => _form(
+                  AppEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/subscriptions',
+                builder: (context, state) => const SubscriptionListPage(),
+              ),
+              GoRoute(
+                path: '/subscriptions/new',
+                builder: (context, state) =>
+                    _form(const SubscriptionEditPage()),
+              ),
+              GoRoute(
+                path: '/subscriptions/:id',
+                builder: (context, state) => _detail(
+                  SubscriptionDetailPage(
+                    id: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/subscriptions/:id/edit',
+                builder: (context, state) => _form(
+                  SubscriptionEditPage(
+                    id: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/joined',
+                builder: (context, state) => const JoinedSeatListPage(),
+              ),
+              GoRoute(
+                path: '/joined/new',
+                builder: (context, state) => _form(const JoinedSeatEditPage()),
+              ),
+              GoRoute(
+                path: '/joined/:id',
+                builder: (context, state) => _detail(
+                  JoinedSeatDetailPage(
+                    id: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/joined/:id/edit',
+                builder: (context, state) => _form(
+                  JoinedSeatEditPage(
+                    id: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/seats/new',
+                builder: (context, state) => _form(
+                  SeatAddPage(
+                    teamId: state.extra is int
+                        ? state.extra as int
+                        : int.tryParse(
+                            state.uri.queryParameters['teamId'] ?? '',
+                          ),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/teams/:id/seats',
+                builder: (context, state) => _detail(
+                  TeamSeatsPage(teamId: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/teams',
+                builder: (context, state) => const TeamListPage(),
+              ),
+              GoRoute(
+                path: '/teams/new',
+                builder: (context, state) => _form(const TeamEditPage()),
+              ),
+              GoRoute(
+                path: '/teams/:id',
+                builder: (context, state) => _detail(
+                  TeamDetailPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
+              GoRoute(
+                path: '/teams/:id/edit',
+                builder: (context, state) => _form(
+                  TeamEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -63,6 +258,30 @@ GoRouter createRouter({String initialLocation = '/dashboard'}) {
               GoRoute(
                 path: '/ledger',
                 builder: (context, state) => const LedgerPage(),
+              ),
+              GoRoute(
+                path: '/ledger/categories',
+                builder: (context, state) =>
+                    _detail(const LedgerCategoryPage()),
+              ),
+              GoRoute(
+                path: '/ledger/new',
+                builder: (context, state) {
+                  final extra = state.extra as Map<String, dynamic>?;
+                  return _form(
+                    LedgerEditPage(
+                      presetType: extra?['linkedType'] as String?,
+                      presetId: extra?['linkedId'] as int?,
+                      presetCategory: extra?['category'] as String?,
+                    ),
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/ledger/:id/edit',
+                builder: (context, state) => _form(
+                  LedgerEditPage(id: int.parse(state.pathParameters['id']!)),
+                ),
               ),
             ],
           ),
@@ -76,114 +295,9 @@ GoRouter createRouter({String initialLocation = '/dashboard'}) {
           ),
         ],
       ),
-      GoRoute(path: '/wizard', builder: (c, s) => const TeamWizardPage()),
-      GoRoute(path: '/cards', builder: (c, s) => const CardListPage()),
-      GoRoute(path: '/cards/new', builder: (c, s) => const CardEditPage()),
-      GoRoute(
-        path: '/cards/:id',
-        builder: (c, s) => CardDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/cards/:id/edit',
-        builder: (c, s) => CardEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(path: '/domains', builder: (c, s) => const DomainListPage()),
-      GoRoute(path: '/domains/new', builder: (c, s) => const DomainEditPage()),
-      GoRoute(
-        path: '/domains/:id',
-        builder: (c, s) => DomainDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/domains/:id/edit',
-        builder: (c, s) => DomainEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(path: '/ips', builder: (c, s) => const IpListPage()),
-      GoRoute(path: '/ips/new', builder: (c, s) => const IpEditPage()),
-      GoRoute(
-        path: '/ips/:id',
-        builder: (c, s) => IpDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/ips/:id/edit',
-        builder: (c, s) => IpEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(path: '/servers', builder: (c, s) => const ServerListPage()),
-      GoRoute(path: '/servers/new', builder: (c, s) => const ServerEditPage()),
-      GoRoute(
-        path: '/servers/:id',
-        builder: (c, s) => ServerDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/servers/:id/edit',
-        builder: (c, s) => ServerEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/servers/:serverId/apps/new',
-        builder: (c, s) => AppEditPage(serverId: int.parse(s.pathParameters['serverId']!)),
-      ),
-      GoRoute(
-        path: '/apps/:id/edit',
-        builder: (c, s) => AppEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-
-      GoRoute(path: '/subscriptions', builder: (c, s) => const SubscriptionListPage()),
-      GoRoute(path: '/subscriptions/new', builder: (c, s) => const SubscriptionEditPage()),
-      GoRoute(
-        path: '/subscriptions/:id',
-        builder: (c, s) => SubscriptionDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/subscriptions/:id/edit',
-        builder: (c, s) => SubscriptionEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-
-      GoRoute(path: '/todos', builder: (c, s) => const TodosPage()),
-      GoRoute(path: '/joined', builder: (c, s) => const JoinedSeatListPage()),
-      GoRoute(path: '/joined/new', builder: (c, s) => const JoinedSeatEditPage()),
-      GoRoute(
-        path: '/joined/:id',
-        builder: (c, s) => JoinedSeatDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/joined/:id/edit',
-        builder: (c, s) => JoinedSeatEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/seats/new',
-        builder: (c, s) => SeatAddPage(teamId: s.extra is int ? s.extra as int : int.tryParse('${s.uri.queryParameters['teamId'] ?? ''}')),
-      ),
-      GoRoute(
-        path: '/teams/:id/seats',
-        builder: (c, s) => TeamSeatsPage(teamId: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(path: '/ledger/categories', builder: (c, s) => const LedgerCategoryPage()),
-      GoRoute(path: '/teams', builder: (c, s) => const TeamListPage()),
-      GoRoute(path: '/teams/new', builder: (c, s) => const TeamEditPage()),
-      GoRoute(
-        path: '/teams/:id',
-        builder: (c, s) => TeamDetailPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/teams/:id/edit',
-        builder: (c, s) => TeamEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
-      GoRoute(
-        path: '/ledger/new',
-        builder: (c, s) {
-          final extra = s.extra as Map<String, dynamic>?;
-          return LedgerEditPage(
-            presetType: extra?['linkedType'] as String?,
-            presetId: extra?['linkedId'] as int?,
-            presetCategory: extra?['category'] as String?,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/ledger/:id/edit',
-        builder: (c, s) => LedgerEditPage(id: int.parse(s.pathParameters['id']!)),
-      ),
     ],
   );
 }
 
-int? parseId(GoRouterState state) => int.tryParse(state.pathParameters['id'] ?? '');
+int? parseId(GoRouterState state) =>
+    int.tryParse(state.pathParameters['id'] ?? '');

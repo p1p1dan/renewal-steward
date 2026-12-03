@@ -30,7 +30,9 @@ class KvRow extends StatelessWidget {
             child: Text(
               value.isEmpty ? '—' : value,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: onTap == null ? null : Theme.of(context).colorScheme.primary,
+                color: onTap == null
+                    ? null
+                    : Theme.of(context).colorScheme.primary,
                 fontWeight: onTap == null ? FontWeight.w500 : FontWeight.w600,
               ),
             ),
@@ -53,8 +55,15 @@ class DetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Column(children: children),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              children[i],
+              if (i < children.length - 1) const Divider(),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -90,7 +99,12 @@ class MissingPage extends StatelessWidget {
 }
 
 class AsyncBody extends StatelessWidget {
-  const AsyncBody({super.key, required this.loading, required this.error, required this.child});
+  const AsyncBody({
+    super.key,
+    required this.loading,
+    required this.error,
+    required this.child,
+  });
 
   final bool loading;
   final Object? error;

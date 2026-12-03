@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../providers.dart';
 import '../theme/app_theme.dart';
+import 'widgets/add_menu.dart';
 
 const _destinations = <_Dest>[
   _Dest(Icons.space_dashboard_outlined, Icons.space_dashboard, '总览'),
@@ -35,71 +36,209 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = isWideLayout(context);
     final sync = ref.watch(syncUiProvider);
+    final colors = AppColors.of(context);
     final banner = sync.error == null
         ? null
         : Material(
-            color: AppColors.of(context).overdue.withValues(alpha: 0.12),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '同步出了问题，本地数据仍可读写。',
-                      style: Theme.of(context).textTheme.bodyMedium,
+            color: colors.overdue.withValues(alpha: 0.10),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      color: colors.overdue,
+                      size: 20,
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => ref.read(settingsProvider.notifier).runSync(),
-                    child: const Text('重试同步'),
-                  ),
-                  TextButton(
-                    onPressed: () => ref.read(syncUiProvider.notifier).dismiss(),
-                    child: const Text('关闭'),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '同步出了问题，本地数据仍可读写。',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          ref.read(settingsProvider.notifier).runSync(),
+                      child: const Text('重试同步'),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          ref.read(syncUiProvider.notifier).dismiss(),
+                      child: const Text('关闭'),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
 
     if (wide) {
-      final colors = AppColors.of(context);
       return Scaffold(
         body: Row(
           children: [
             SizedBox(
-              width: 220,
+              width: 248,
               child: Material(
-                color: colors.surfaceRaised,
+                color: colors.deep,
                 child: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                        child: Text(
-                          '续费管家',
-                          style: Theme.of(context).textTheme.titleLarge,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: colors.onDeep.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.autorenew_rounded,
+                                  color: colors.onDeep,
+                                  size: 25,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '续费管家',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            color: colors.onDeep,
+                                            fontSize: 18,
+                                          ),
+                                    ),
+                                    Text(
+                                      'RENEWAL STEWARD',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: colors.onDeep.withValues(
+                                              alpha: 0.52,
+                                            ),
+                                            fontSize: 9,
+                                            letterSpacing: 1.1,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      for (var i = 0; i < _destinations.length; i++)
-                        _SideItem(
-                          dest: _destinations[i],
-                          selected: navigationShell.currentIndex == i,
-                          onTap: () => _go(i),
+                        const SizedBox(height: 34),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            '工作区',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: colors.onDeep.withValues(alpha: 0.48),
+                                  letterSpacing: 1.2,
+                                ),
+                          ),
                         ),
-                    ],
+                        const SizedBox(height: 8),
+                        for (var i = 0; i < _destinations.length; i++)
+                          _SideItem(
+                            dest: _destinations[i],
+                            selected: navigationShell.currentIndex == i,
+                            onTap: () => _go(i),
+                          ),
+                        const SizedBox(height: 20),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FilledButton.icon(
+                            onPressed: () => showAddMenu(context),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: colors.onDeep,
+                              foregroundColor: colors.deep,
+                            ),
+                            icon: const Icon(Icons.add, size: 20),
+                            label: const Text('添加'),
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: colors.onDeep.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            border: Border.all(
+                              color: colors.onDeep.withValues(alpha: 0.09),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.shield_outlined,
+                                color: colors.onDeep.withValues(alpha: 0.82),
+                                size: 22,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                '本地优先',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(color: colors.onDeep),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '数据由你掌握，只有主动配置同步才会离开设备。',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: colors.onDeep.withValues(
+                                        alpha: 0.58,
+                                      ),
+                                      height: 1.55,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-            VerticalDivider(width: 1, color: colors.divider),
             Expanded(
-              child: Column(
-                children: [
-                  if (banner != null) banner,
-                  Expanded(child: navigationShell),
-                ],
+              child: ColoredBox(
+                color: colors.paper,
+                child: Column(
+                  children: [
+                    ?banner,
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: kContentMaxWidth,
+                          ),
+                          child: navigationShell,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -110,21 +249,26 @@ class HomeShell extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          if (banner != null) banner,
+          ?banner,
           Expanded(child: navigationShell),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _go,
-        destinations: [
-          for (final d in _destinations)
-            NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
-              label: d.label,
-            ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.divider)),
+        ),
+        child: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: _go,
+          destinations: [
+            for (final d in _destinations)
+              NavigationDestination(
+                icon: Icon(d.icon),
+                selectedIcon: Icon(d.selectedIcon),
+                label: d.label,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -144,19 +288,52 @@ class _SideItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final foreground = selected
+        ? colors.onDeep
+        : colors.onDeep.withValues(alpha: 0.62);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: ListTile(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        button: true,
         selected: selected,
-        leading: Icon(selected ? dest.selectedIcon : dest.icon),
-        title: Text(dest.label),
-        selectedColor: colors.ink,
-        iconColor: selected ? colors.ink : colors.muted,
-        textColor: selected ? colors.ink : colors.body,
-        selectedTileColor: colors.ink.withValues(alpha: 0.10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        onTap: onTap,
-        minVerticalPadding: 14,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          hoverColor: colors.onDeep.withValues(alpha: 0.07),
+          child: AnimatedContainer(
+            duration: kUiMotion,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              color: selected ? colors.onDeep.withValues(alpha: 0.12) : null,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? dest.selectedIcon : dest.icon,
+                  color: foreground,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  dest.label,
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: foreground),
+                ),
+                const Spacer(),
+                if (selected)
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: colors.onDeep,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

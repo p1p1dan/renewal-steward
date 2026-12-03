@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -47,8 +46,8 @@ class ResourceTile extends StatelessWidget {
       }
     }
     final sub = [
-      if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
-      if (feeLine != null) feeLine,
+      if (subtitle != null && subtitle!.trim().isNotEmpty) ?subtitle?.trim(),
+      ?feeLine,
     ].join('  ');
 
     return InkWell(
@@ -69,9 +68,8 @@ class ResourceTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         sub,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.muted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.muted),
                       ),
                     ],
                   ],
@@ -104,13 +102,23 @@ class SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: hint,
+        fillColor: colors.tint,
         prefixIcon: const Icon(Icons.search),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide.none,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide.none,
+        ),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
