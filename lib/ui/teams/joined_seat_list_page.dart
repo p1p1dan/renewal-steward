@@ -6,7 +6,7 @@ import '../../core/dates.dart';
 import '../../providers.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/placeholders.dart';
-import '../widgets/resource_tile.dart';
+import '../widgets/resource_card.dart';
 
 class JoinedSeatListPage extends ConsumerWidget {
   const JoinedSeatListPage({super.key});
@@ -26,8 +26,8 @@ class JoinedSeatListPage extends ConsumerWidget {
         error: (e, _) => Center(child: Text('加载失败：$e')),
         data: (data) {
           final list = [...data.joinedSeats]..sort((a, b) {
-            final da = parseIsoDate(a.expiryDate) ?? DateTime(9999);
-            final db = parseIsoDate(b.expiryDate) ?? DateTime(9999);
+            final da = resolvedExpiry(expiryDate: a.expiryDate, openedOn: a.openedOn, billingCycle: a.billingCycle) ?? DateTime(9999);
+            final db = resolvedExpiry(expiryDate: b.expiryDate, openedOn: b.openedOn, billingCycle: b.billingCycle) ?? DateTime(9999);
             return da.compareTo(db);
           });
           if (list.isEmpty) {
@@ -39,19 +39,20 @@ class JoinedSeatListPage extends ConsumerWidget {
               onAction: () => context.push('/joined/new'),
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            itemCount: list.length,
-            itemBuilder: (context, i) {
-              final e = list[i];
-              final workspace = e.workspaceName.trim();
-              return ResourceTile(
-                title: e.account,
-                subtitle: workspace.isEmpty ? '加入的席位' : '加入的席位  $workspace',
-                expiry: parseIsoDate(e.expiryDate),
-                onTap: () => context.push('/joined/${e.id}'),
-              );
-            },
+          return AdaptiveResourceCollection(
+            items: [
+              for (final e in list)
+                ResourceCardData(
+                  title: e.account,
+                  subtitle: e.workspaceName.trim().isEmpty ? '加入的席位' : '加入的席位  ${e.workspaceName.trim()}',
+                  expiry: resolvedExpiry(
+                    expiryDate: e.expiryDate,
+                    openedOn: e.openedOn,
+                    billingCycle: e.billingCycle,
+                  ),
+                  onTap: () => context.push('/joined/${e.id}'),
+                ),
+            ],
           );
         },
       ),

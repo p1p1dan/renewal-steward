@@ -41,6 +41,7 @@ enum MoneyCurrency {
 
 enum BillingCycle {
   monthly,
+  every30Days,
   quarterly,
   semiAnnual,
   yearly,
@@ -49,6 +50,7 @@ enum BillingCycle {
 
   String get label => switch (this) {
     BillingCycle.monthly => '每月',
+    BillingCycle.every30Days => '每 30 天',
     BillingCycle.quarterly => '每季度',
     BillingCycle.semiAnnual => '每半年',
     BillingCycle.yearly => '每年',
@@ -56,14 +58,29 @@ enum BillingCycle {
     BillingCycle.triennial => '每三年',
   };
 
+  /// Calendar-month length for month-based cycles. Not used for [every30Days]
+  /// period math; prefer [fixedDays] and [periodsPerYear].
   int get months => switch (this) {
     BillingCycle.monthly => 1,
+    BillingCycle.every30Days => 1,
     BillingCycle.quarterly => 3,
     BillingCycle.semiAnnual => 6,
     BillingCycle.yearly => 12,
     BillingCycle.biennial => 24,
     BillingCycle.triennial => 36,
   };
+
+  /// Fixed day length when the cycle is counted in days, otherwise null.
+  int? get fixedDays => switch (this) {
+    BillingCycle.every30Days => 30,
+    _ => null,
+  };
+
+  double get periodsPerYear =>
+      fixedDays == null ? 12 / months : 365 / fixedDays!;
+
+  /// Convert a period fee into an approximate monthly equivalent.
+  double monthlyEquivalent(double fee) => fee * periodsPerYear / 12;
 
   static BillingCycle fromName(String? raw) {
     return BillingCycle.values.firstWhere(

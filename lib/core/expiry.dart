@@ -126,7 +126,7 @@ class SpendEstimate {
       month[item.currency] = (month[item.currency] ?? 0) + item.fee * mCount;
       year[item.currency] = (year[item.currency] ?? 0) + item.fee * yCount;
       annualized[item.currency] =
-          (annualized[item.currency] ?? 0) + item.fee * (12 / item.cycle.months);
+          (annualized[item.currency] ?? 0) + item.fee * item.cycle.periodsPerYear;
     }
     return SpendEstimate(month: month, year: year, annualized: annualized);
   }

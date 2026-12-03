@@ -1256,7 +1256,11 @@ List<Billable> collectBillables(InventorySnapshot snap) {
     String? expiry,
     String? openedOn,
   }) {
-    final date = parseIsoDate(expiry);
+    final date = resolvedExpiry(
+      expiryDate: expiry,
+      openedOn: openedOn,
+      billingCycle: cycle,
+    );
     if (fee == null || fee == 0 || date == null) return;
     items.add(
       Billable(
@@ -1343,10 +1347,16 @@ List<UpcomingItem> collectUpcoming(
     required String title,
     required String subtitle,
     required String? expiryRaw,
+    String? openedOn,
+    String? billingCycle,
     double? fee,
     String? currency,
   }) {
-    final expiry = parseIsoDate(expiryRaw);
+    final expiry = resolvedExpiry(
+      expiryDate: expiryRaw,
+      openedOn: openedOn,
+      billingCycle: billingCycle,
+    );
     if (expiry == null) return;
     if (!isWithinWindow(expiry, windowDays, from: origin)) return;
     items.add(
@@ -1370,6 +1380,8 @@ List<UpcomingItem> collectUpcoming(
       title: e.name,
       subtitle: e.registrar.isEmpty ? '域名' : '域名 · ${e.registrar}',
       expiryRaw: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
       fee: e.fee,
       currency: e.currency,
     );
@@ -1381,6 +1393,8 @@ List<UpcomingItem> collectUpcoming(
       title: e.address,
       subtitle: e.provider.isEmpty ? '静态 IP' : '静态 IP · ${e.provider}',
       expiryRaw: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
       fee: e.fee,
       currency: e.currency,
     );
@@ -1392,6 +1406,8 @@ List<UpcomingItem> collectUpcoming(
       title: e.name,
       subtitle: e.provider.isEmpty ? '服务器' : '服务器 · ${e.provider}',
       expiryRaw: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
       fee: e.fee,
       currency: e.currency,
     );
@@ -1421,6 +1437,8 @@ List<UpcomingItem> collectUpcoming(
         title: title,
         subtitle: '加入的席位',
         expiryRaw: e.expiryDate,
+        openedOn: e.openedOn,
+        billingCycle: e.billingCycle,
         fee: null,
         currency: null,
       );
@@ -1432,6 +1450,8 @@ List<UpcomingItem> collectUpcoming(
       title: e.account,
       subtitle: domain == null ? '团队' : '团队  ${domain.name}',
       expiryRaw: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
       fee: e.fee,
       currency: e.currency,
     );
@@ -1529,7 +1549,7 @@ List<DashboardGroup> collectDashboardGroups(
         id: e.id,
         title: e.account,
         subtitle: domain?.name,
-        expiry: parseIsoDate(e.expiryDate),
+        expiry: resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle),
         fee: e.fee,
         currency: MoneyCurrency.fromCode(e.currency),
         cycle: BillingCycle.fromName(e.billingCycle),
@@ -1558,7 +1578,7 @@ List<DashboardGroup> collectDashboardGroups(
         id: e.id,
         title: e.name,
         subtitle: e.provider.isEmpty ? null : e.provider,
-        expiry: parseIsoDate(e.expiryDate),
+        expiry: resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle),
         fee: e.fee,
         currency: MoneyCurrency.fromCode(e.currency),
         cycle: BillingCycle.fromName(e.billingCycle),
@@ -1572,7 +1592,7 @@ List<DashboardGroup> collectDashboardGroups(
         id: e.id,
         title: e.name,
         subtitle: e.registrar.isEmpty ? null : e.registrar,
-        expiry: parseIsoDate(e.expiryDate),
+        expiry: resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle),
         fee: e.fee,
         currency: MoneyCurrency.fromCode(e.currency),
         cycle: BillingCycle.fromName(e.billingCycle),
@@ -1586,7 +1606,7 @@ List<DashboardGroup> collectDashboardGroups(
         id: e.id,
         title: e.address,
         subtitle: e.provider.isEmpty ? null : e.provider,
-        expiry: parseIsoDate(e.expiryDate),
+        expiry: resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle),
         fee: e.fee,
         currency: MoneyCurrency.fromCode(e.currency),
         cycle: BillingCycle.fromName(e.billingCycle),

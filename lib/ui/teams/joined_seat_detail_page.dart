@@ -22,7 +22,16 @@ class JoinedSeatDetailPage extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (e == null) return const MissingPage();
-    final expiry = parseIsoDate(e.expiryDate);
+    final expiry = resolvedExpiry(
+      expiryDate: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
+    );
+    final inferred = expiryWasInferred(
+      expiryDate: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
+    );
     final workspace = e.workspaceName.trim();
     final related = snap.ledger.where((l) => l.linkedType == ResourceType.claudeTeam.name && l.linkedId == id).toList();
 
@@ -56,7 +65,7 @@ class JoinedSeatDetailPage extends ConsumerWidget {
           RemainingTime(expiry: expiry, large: true),
           const SizedBox(height: 4),
           Text(
-            expiry == null ? '未填写到期日' : '${formatIso(expiry)}到期',
+            expiry == null ? '未填写到期日' : (inferred ? '按购入周期推算，${formatIso(expiry)}到期' : '${formatIso(expiry)}到期'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.of(context).muted),
           ),
           const SizedBox(height: 16),

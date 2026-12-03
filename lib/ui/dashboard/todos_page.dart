@@ -7,7 +7,7 @@ import '../../data/repository.dart';
 import '../../providers.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/placeholders.dart';
-import '../widgets/resource_tile.dart';
+import '../widgets/resource_card.dart';
 
 class TodosPage extends ConsumerWidget {
   const TodosPage({super.key});
@@ -32,36 +32,36 @@ class TodosPage extends ConsumerWidget {
               ),
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            itemCount: items.length,
-            itemBuilder: (context, i) {
-              final item = items[i];
-              return ResourceTile(
-                title: item.title,
-                subtitle: item.subtitle,
-                expiry: item.expiry,
-                onTap: () {
-                  switch (item.type) {
-                    case ResourceType.domain:
-                      context.push('/domains/${item.id}');
-                    case ResourceType.staticIp:
-                      context.push('/ips/${item.id}');
-                    case ResourceType.server:
-                      context.push('/servers/${item.id}');
-                    case ResourceType.claudeTeam:
-                      context.push('/teams/${item.id}');
-                    case ResourceType.subscription:
-                      context.push('/subscriptions/${item.id}');
-                    case ResourceType.deployedApp:
-                      final app = data.appById(item.id);
-                      if (app != null) context.push('/servers/${app.serverId}');
-                    case ResourceType.creditCard:
-                      context.push('/cards/${item.id}');
-                  }
-                },
-              );
-            },
+          return AdaptiveResourceCollection(
+            items: [
+              for (final item in items)
+                ResourceCardData(
+                  title: item.title,
+                  subtitle: item.subtitle,
+                  expiry: item.expiry,
+                  fee: item.fee,
+                  currency: item.currency,
+                  onTap: () {
+                    switch (item.type) {
+                      case ResourceType.domain:
+                        context.push('/domains/${item.id}');
+                      case ResourceType.staticIp:
+                        context.push('/ips/${item.id}');
+                      case ResourceType.server:
+                        context.push('/servers/${item.id}');
+                      case ResourceType.claudeTeam:
+                        context.push('/teams/${item.id}');
+                      case ResourceType.subscription:
+                        context.push('/subscriptions/${item.id}');
+                      case ResourceType.deployedApp:
+                        final app = data.appById(item.id);
+                        if (app != null) context.push('/servers/${app.serverId}');
+                      case ResourceType.creditCard:
+                        context.push('/cards/${item.id}');
+                    }
+                  },
+                ),
+            ],
           );
         },
       ),

@@ -8,6 +8,7 @@ import '../../core/seats.dart';
 import '../../providers.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/placeholders.dart';
+import '../widgets/resource_card.dart';
 import '../widgets/resource_tile.dart';
 
 class TeamListPage extends ConsumerStatefulWidget {
@@ -46,8 +47,8 @@ class _TeamListPageState extends ConsumerState<TeamListPage> {
             }).toList();
           }
           list.sort((a, b) {
-            final da = parseIsoDate(a.expiryDate) ?? DateTime(9999);
-            final db = parseIsoDate(b.expiryDate) ?? DateTime(9999);
+            final da = resolvedExpiry(expiryDate: a.expiryDate, openedOn: a.openedOn, billingCycle: a.billingCycle) ?? DateTime(9999);
+            final db = resolvedExpiry(expiryDate: b.expiryDate, openedOn: b.openedOn, billingCycle: b.billingCycle) ?? DateTime(9999);
             return da.compareTo(db);
           });
           if (list.isEmpty && q.isEmpty) {
@@ -67,26 +68,28 @@ class _TeamListPageState extends ConsumerState<TeamListPage> {
             Expanded(
               child: list.isEmpty
                   ? const Center(child: Text('没有匹配的记录。'))
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) {
-                        final e = list[i];
-                        return ResourceTile(
-                          title: e.account,
-                          subtitle: organizationSeatSummary(
-                            seatCount: e.seatCount,
-                            premiumSeatCount: e.premiumSeatCount,
-                            standardSeatCount: e.standardSeatCount,
+                  : AdaptiveResourceCollection(
+                      items: [
+                        for (final e in list)
+                          ResourceCardData(
+                            title: e.account,
+                            subtitle: organizationSeatSummary(
+                              seatCount: e.seatCount,
+                              premiumSeatCount: e.premiumSeatCount,
+                              standardSeatCount: e.standardSeatCount,
+                            ),
+                            expiry: resolvedExpiry(
+                              expiryDate: e.expiryDate,
+                              openedOn: e.openedOn,
+                              billingCycle: e.billingCycle,
+                            ),
+                            fee: e.fee,
+                            currency: MoneyCurrency.fromCode(e.currency),
+                            display: settings.displayCurrency,
+                            fx: settings.fxTable,
+                            onTap: () => context.push('/teams/${e.id}'),
                           ),
-                          expiry: parseIsoDate(e.expiryDate),
-                          fee: e.fee,
-                          currency: MoneyCurrency.fromCode(e.currency),
-                          display: settings.displayCurrency,
-                          fx: settings.fxTable,
-                          onTap: () => context.push('/teams/${e.id}'),
-                        );
-                      },
+                      ],
                     ),
             ),
           ]);

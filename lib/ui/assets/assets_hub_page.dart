@@ -12,6 +12,7 @@ import '../../theme/app_theme.dart';
 import '../widgets/add_menu.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/placeholders.dart';
+import '../widgets/resource_card.dart';
 import '../widgets/resource_tile.dart';
 import '../widgets/section_header.dart';
 
@@ -69,13 +70,20 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
               child: Text('没有匹配的记录。'),
             )
           else
-            for (final h in hits)
-              ResourceTile(
-                title: h.title,
-                subtitle: h.subtitle,
-                expiry: h.expiry,
-                onTap: () => context.push(h.path),
-              ),
+            AdaptiveResourceCollection(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              items: [
+                for (final h in hits)
+                  ResourceCardData(
+                    title: h.title,
+                    subtitle: h.subtitle,
+                    expiry: h.expiry,
+                    onTap: () => context.push(h.path),
+                  ),
+              ],
+            ),
         ] else ...[
           SectionHeader(
             '我管理的团队',
@@ -93,68 +101,100 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
               onAction: () => context.push('/teams/new'),
             )
           else
-            for (final e in data.managedTeams.take(5))
-              ResourceTile(
-                title: e.account,
-                subtitle: organizationSeatSummary(
-                  seatCount: e.seatCount,
-                  premiumSeatCount: e.premiumSeatCount,
-                  standardSeatCount: e.standardSeatCount,
-                ),
-                expiry: parseIsoDate(e.expiryDate),
-                fee: e.fee,
-                currency: MoneyCurrency.fromCode(e.currency),
-                display: display,
-                fx: fx,
-                onTap: () => context.push('/teams/${e.id}'),
-              ),
-          const SizedBox(height: 8),
-          _LinkRow(
-            title: '我加入的席位',
-            count: data.joinedSeats.length,
-            onTap: () => context.push('/joined'),
+            AdaptiveResourceCollection(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              items: [
+                for (final e in data.managedTeams.take(5))
+                  ResourceCardData(
+                    title: e.account,
+                    subtitle: organizationSeatSummary(
+                      seatCount: e.seatCount,
+                      premiumSeatCount: e.premiumSeatCount,
+                      standardSeatCount: e.standardSeatCount,
+                    ),
+                    expiry: resolvedExpiry(
+                      expiryDate: e.expiryDate,
+                      openedOn: e.openedOn,
+                      billingCycle: e.billingCycle,
+                    ),
+                    fee: e.fee,
+                    currency: MoneyCurrency.fromCode(e.currency),
+                    display: display,
+                    fx: fx,
+                    onTap: () => context.push('/teams/${e.id}'),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 16),
+          _HubGrid(
+            items: [
+              _HubLink('我加入的席位', data.joinedSeats.length, '/joined', Icons.person_outline),
+              _HubLink('服务器', data.servers.length, '/servers', Icons.dns_outlined),
+              _HubLink('域名', data.domains.length, '/domains', Icons.language_outlined),
+              _HubLink('静态 IP', data.ips.length, '/ips', Icons.router_outlined),
+              _HubLink('订阅', data.subscriptions.length, '/subscriptions', Icons.subscriptions_outlined),
+              _HubLink('信用卡', data.cards.length, '/cards', Icons.credit_card_outlined),
+            ],
           ),
-          const SizedBox(height: 12),
-          _LinkRow(title: '服务器', count: data.servers.length, onTap: () => context.push('/servers')),
-          _LinkRow(title: '域名', count: data.domains.length, onTap: () => context.push('/domains')),
-          _LinkRow(title: '静态 IP', count: data.ips.length, onTap: () => context.push('/ips')),
-          _LinkRow(title: '订阅', count: data.subscriptions.length, onTap: () => context.push('/subscriptions')),
-          _LinkRow(title: '信用卡', count: data.cards.length, onTap: () => context.push('/cards')),
         ],
       ],
     );
   }
 }
 
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.title, required this.count, required this.onTap});
-
+class _HubLink {
+  const _HubLink(this.title, this.count, this.path, this.icon);
   final String title;
   final int count;
-  final VoidCallback onTap;
+  final String path;
+  final IconData icon;
+}
+
+class _HubGrid extends StatelessWidget {
+  const _HubGrid({required this.items});
+  final List<_HubLink> items;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(title, style: Theme.of(context).textTheme.bodyLarge)),
-              Text(
-                '$count',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFeatures: kTabularFigures),
+    final wide = MediaQuery.sizeOf(context).width >= kMediumBreakpoint;
+    final columns = wide ? 3 : 2;
+    return GridView.count(
+      crossAxisCount: columns,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: wide ? 2.6 : 2.2,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      children: [
+        for (final item in items)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.push(item.path),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(item.icon, color: colors.ink, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(item.title, style: Theme.of(context).textTheme.bodyLarge),
+                    ),
+                    Text(
+                      '${item.count}',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontFeatures: kTabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right, color: colors.muted),
-            ],
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -173,28 +213,28 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
   final out = <_Hit>[];
   for (final e in data.managedTeams) {
     if (hit([e.account, e.workspaceName, e.notes])) {
-      out.add(_Hit(e.account, '团队', parseIsoDate(e.expiryDate), '/teams/${e.id}'));
+      out.add(_Hit(e.account, '团队', resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle), '/teams/${e.id}'));
     }
   }
   for (final e in data.joinedSeats) {
     final name = e.workspaceName.trim().isEmpty ? e.account : e.workspaceName;
     if (hit([e.account, e.workspaceName, e.notes])) {
-      out.add(_Hit(name, '加入的席位', parseIsoDate(e.expiryDate), '/joined/${e.id}'));
+      out.add(_Hit(name, '加入的席位', resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle), '/joined/${e.id}'));
     }
   }
   for (final e in data.domains) {
     if (hit([e.name, e.registrar, e.notes])) {
-      out.add(_Hit(e.name, '域名', parseIsoDate(e.expiryDate), '/domains/${e.id}'));
+      out.add(_Hit(e.name, '域名', resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle), '/domains/${e.id}'));
     }
   }
   for (final e in data.servers) {
     if (hit([e.name, e.provider, e.primaryIp, e.region, e.notes])) {
-      out.add(_Hit(e.name, '服务器', parseIsoDate(e.expiryDate), '/servers/${e.id}'));
+      out.add(_Hit(e.name, '服务器', resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle), '/servers/${e.id}'));
     }
   }
   for (final e in data.ips) {
     if (hit([e.address, e.provider, e.region, e.planType, e.notes])) {
-      out.add(_Hit(e.address, '静态 IP', parseIsoDate(e.expiryDate), '/ips/${e.id}'));
+      out.add(_Hit(e.address, '静态 IP', resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle), '/ips/${e.id}'));
     }
   }
   for (final e in data.cards) {
@@ -204,7 +244,7 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
   }
   for (final e in data.subscriptions) {
     if (hit([e.name, e.account, e.notes])) {
-      out.add(_Hit(e.name, '订阅', parseIsoDate(e.expiryDate), '/subscriptions/${e.id}'));
+      out.add(_Hit(e.name, '订阅', resolvedExpiry(expiryDate: e.expiryDate, billingCycle: e.billingCycle), '/subscriptions/${e.id}'));
     }
   }
   return out;

@@ -61,6 +61,60 @@ void main() {
       );
       expect(months, 12);
     });
+
+    test('every 30 days counts from purchase datetime', () {
+      final opened = DateTime(2026, 11, 30, 10, 39, 30);
+      expect(addCycle(opened, BillingCycle.every30Days), DateTime(2026, 12, 30, 10, 39, 30));
+      expect(
+        currentPeriodEnd(opened, BillingCycle.every30Days, from: DateTime(2026, 12, 2, 22, 0)),
+        DateTime(2026, 12, 30, 10, 39, 30),
+      );
+      // After the first period ends, inference steps to the next 30-day end.
+      expect(
+        currentPeriodEnd(
+          DateTime(2026, 11, 5, 10, 35, 42),
+          BillingCycle.every30Days,
+          from: DateTime(2026, 12, 6, 12),
+        ),
+        DateTime(2027, 1, 4, 10, 35, 42),
+      );
+      final inRange = countBillingsInRange(
+        rangeStart: DateTime(2026, 12, 1),
+        rangeEnd: DateTime(2026, 12, 31),
+        expiry: DateTime(2026, 12, 30, 10, 39, 30),
+        cycle: BillingCycle.every30Days,
+        openedOn: opened,
+      );
+      expect(inRange, 1);
+    });
+
+    test('resolvedExpiry keeps a stored date and infers only when empty', () {
+      const opened = '2026-11-05 10:35:42';
+      const stored = '2026-12-05 10:35:42';
+      final from = DateTime(2026, 12, 6, 12);
+      expect(
+        resolvedExpiry(expiryDate: stored, openedOn: opened, billingCycle: 'every30Days', from: from),
+        DateTime(2026, 12, 5, 10, 35, 42),
+      );
+      expect(
+        expiryWasInferred(expiryDate: stored, openedOn: opened, billingCycle: 'every30Days', from: from),
+        isFalse,
+      );
+      expect(
+        resolvedExpiry(expiryDate: '', openedOn: opened, billingCycle: 'every30Days', from: DateTime(2026, 12, 2)),
+        DateTime(2026, 12, 5, 10, 35, 42),
+      );
+      expect(
+        expiryWasInferred(expiryDate: '', openedOn: opened, billingCycle: 'every30Days', from: DateTime(2026, 12, 2)),
+        isTrue,
+      );
+      expect(
+        resolvedExpiry(expiryDate: '', openedOn: opened, billingCycle: 'monthly', from: DateTime(2026, 12, 2)),
+        isNull,
+      );
+      expect(parseDateTime('2026-11-30 10:39:30'), DateTime(2026, 11, 30, 10, 39, 30));
+      expect(parseIsoDate('2026-11-30 10:39:30'), DateTime(2026, 11, 30));
+    });
   });
 
   group('money and cards', () {
@@ -147,6 +201,21 @@ void main() {
       expect(estimate.month[MoneyCurrency.jpy], 800);
       expect(estimate.year[MoneyCurrency.usd], closeTo(150 * 12 + 48 * 12 + 10, 0.01));
       expect(estimate.annualized[MoneyCurrency.usd], closeTo(150 * 12 + 48 * 12 + 10, 0.01));
+    });
+
+    test('spend estimate annualizes a 30-day cycle as 365/30 periods', () {
+      final now = DateTime(2026, 12, 2);
+      final estimate = SpendEstimate.fromBillables([
+        Billable(
+          fee: 3.5,
+          currency: MoneyCurrency.usd,
+          cycle: BillingCycle.every30Days,
+          expiry: DateTime(2026, 12, 30, 10, 39, 30),
+          openedOn: DateTime(2026, 11, 30, 10, 39, 30),
+        ),
+      ], now: now);
+      expect(estimate.annualized[MoneyCurrency.usd], closeTo(3.5 * (365 / 30), 0.0001));
+      expect(BillingCycle.every30Days.label, '每 30 天');
     });
 
     test('spend estimate keeps CAD separate from other currencies', () {

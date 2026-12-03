@@ -21,7 +21,10 @@ class SubscriptionDetailPage extends ConsumerWidget {
     final e = snap?.subscriptionById(id);
     if (snap == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (e == null) return const MissingPage();
-    final expiry = parseIsoDate(e.expiryDate);
+    final expiry = resolvedExpiry(
+      expiryDate: e.expiryDate,
+      billingCycle: e.billingCycle,
+    );
     final currency = MoneyCurrency.fromCode(e.currency);
     final cycle = BillingCycle.fromName(e.billingCycle);
     final status = TeamStatus.fromName(e.status);

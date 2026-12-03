@@ -17,19 +17,39 @@ String formatIso(DateTime d) {
 
 DateTime? parseIsoDate(String? raw) {
   if (raw == null) return null;
+  final parsed = parseDateTime(raw);
+  return parsed == null ? null : dateOnly(parsed);
+}
+
+/// Parse a stored date or date-time. Accepts `yyyy-MM-dd`,
+/// `yyyy-MM-dd HH:mm:ss`, and ISO-8601 strings. Time is kept when present.
+DateTime? parseDateTime(String? raw) {
+  if (raw == null) return null;
   final s = raw.trim();
   if (s.isEmpty) return null;
   final m = _iso.firstMatch(s);
-  if (m != null) {
+  if (m != null && s.length == 10) {
     return DateTime(
       int.parse(m.group(1)!),
       int.parse(m.group(2)!),
       int.parse(m.group(3)!),
     );
   }
-  final parsed = DateTime.tryParse(s);
-  if (parsed == null) return null;
-  return dateOnly(parsed);
+  return DateTime.tryParse(s.contains('T') || s.contains('t') ? s : s.replaceFirst(' ', 'T'));
+}
+
+/// Add calendar days, keeping the wall-clock time.
+DateTime addCalendarDays(DateTime date, int days) {
+  return DateTime(
+    date.year,
+    date.month,
+    date.day + days,
+    date.hour,
+    date.minute,
+    date.second,
+    date.millisecond,
+    date.microsecond,
+  );
 }
 
 /// Days from [from] (date-only) to [expiry]. Negative means already expired.
@@ -50,6 +70,8 @@ DateTime addMonths(DateTime date, int months) {
 }
 
 DateTime addCycle(DateTime date, BillingCycle cycle, {int times = 1}) {
+  final days = cycle.fixedDays;
+  if (days != null) return addCalendarDays(date, days * times);
   return addMonths(date, cycle.months * times);
 }
 
@@ -88,7 +110,7 @@ List<DateTime> billingDatesInRange({
   var cursor = dateOnly(expiry);
   var guard = 0;
   while (cursor.isAfter(start) && guard < 80) {
-    final prev = addMonths(cursor, -cycle.months);
+    final prev = addCycle(cursor, cycle, times: -1);
     if (opened != null && prev.isBefore(opened)) break;
     cursor = prev;
     guard++;
@@ -130,3 +152,54 @@ DateTime monthEnd(DateTime d) => DateTime(d.year, d.month + 1, 0);
 DateTime yearStart(DateTime d) => DateTime(d.year, 1, 1);
 
 DateTime yearEnd(DateTime d) => DateTime(d.year, 12, 31);
+
+
+/// Current (or next still-open) period end, counting [cycle] from [openedOn].
+/// Already-passed period ends are skipped so the result is still in the future
+/// relative to [from]. Used only when a stored expiry is missing.
+DateTime currentPeriodEnd(DateTime openedOn, BillingCycle cycle, {DateTime? from}) {
+  final now = from ?? DateTime.now();
+  var end = addCycle(openedOn, cycle);
+  var guard = 0;
+  while (end.isBefore(now) && guard < 240) {
+    end = addCycle(end, cycle);
+    guard++;
+  }
+  return end;
+}
+
+/// Prefer a manually stored expiry. If it is empty and the cycle is counted in
+/// fixed days (currently every 30 days) with [openedOn] set, infer the current
+/// not-yet-passed period end. A stored expiry is never overwritten.
+DateTime? resolvedExpiry({
+  String? expiryDate,
+  String? openedOn,
+  String? billingCycle,
+  DateTime? from,
+}) {
+  final explicit = parseDateTime(expiryDate);
+  if (explicit != null) return explicit;
+  final opened = parseDateTime(openedOn);
+  if (opened == null) return null;
+  if (billingCycle == null || billingCycle.trim().isEmpty) return null;
+  final cycle = BillingCycle.fromName(billingCycle);
+  if (cycle.name != billingCycle || cycle.fixedDays == null) return null;
+  return currentPeriodEnd(opened, cycle, from: from);
+}
+
+/// True when [resolvedExpiry] had to infer a date because none was stored.
+bool expiryWasInferred({
+  String? expiryDate,
+  String? openedOn,
+  String? billingCycle,
+  DateTime? from,
+}) {
+  if (parseDateTime(expiryDate) != null) return false;
+  return resolvedExpiry(
+        expiryDate: expiryDate,
+        openedOn: openedOn,
+        billingCycle: billingCycle,
+        from: from,
+      ) !=
+      null;
+}

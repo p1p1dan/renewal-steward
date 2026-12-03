@@ -23,7 +23,11 @@ class DomainDetailPage extends ConsumerWidget {
     final e = snap?.domainById(id);
     if (snap == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (e == null) return const MissingPage();
-    final expiry = parseIsoDate(e.expiryDate);
+    final expiry = resolvedExpiry(
+      expiryDate: e.expiryDate,
+      openedOn: e.openedOn,
+      billingCycle: e.billingCycle,
+    );
     final card = snap.cardById(e.creditCardId);
     final ip = snap.ipById(e.staticIpId);
     final teams = snap.teams.where((t) => t.domainId == id).toList();

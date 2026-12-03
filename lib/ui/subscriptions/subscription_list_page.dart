@@ -6,6 +6,7 @@ import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../providers.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/resource_card.dart';
 import '../widgets/resource_tile.dart';
 
 class SubscriptionListPage extends ConsumerStatefulWidget {
@@ -41,8 +42,8 @@ class _SubscriptionListPageState extends ConsumerState<SubscriptionListPage> {
       list = list.where((e) => TeamStatus.fromName(e.status) != TeamStatus.disabled).toList();
     }
     list.sort((a, b) {
-      final da = parseIsoDate(a.expiryDate) ?? DateTime(9999);
-      final db = parseIsoDate(b.expiryDate) ?? DateTime(9999);
+      final da = resolvedExpiry(expiryDate: a.expiryDate, billingCycle: a.billingCycle) ?? DateTime(9999);
+      final db = resolvedExpiry(expiryDate: b.expiryDate, billingCycle: b.billingCycle) ?? DateTime(9999);
       return da.compareTo(db);
     });
     return Scaffold(
@@ -83,25 +84,22 @@ class _SubscriptionListPageState extends ConsumerState<SubscriptionListPage> {
                       actionLabel: '添加订阅',
                       onAction: () => context.push('/subscriptions/new'),
                     )
-                  : ListView.builder(
+                  : AdaptiveResourceCollection(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) {
-                        final e = list[i];
-                        final status = TeamStatus.fromName(e.status);
-                        final bits = [
-                          if (e.account.trim().isNotEmpty) e.account,
-                          status.label,
-                        ];
-                        return ResourceTile(
-                          title: e.name,
-                          subtitle: bits.join(' · '),
-                          expiry: parseIsoDate(e.expiryDate),
-                          fee: e.fee,
-                          currency: MoneyCurrency.fromCode(e.currency),
-                          onTap: () => context.push('/subscriptions/${e.id}'),
-                        );
-                      },
+                      items: [
+                        for (final e in list)
+                          ResourceCardData(
+                            title: e.name,
+                            subtitle: [
+                              if (e.account.trim().isNotEmpty) e.account,
+                              TeamStatus.fromName(e.status).label,
+                            ].join(' · '),
+                            expiry: resolvedExpiry(expiryDate: e.expiryDate, billingCycle: e.billingCycle),
+                            fee: e.fee,
+                            currency: MoneyCurrency.fromCode(e.currency),
+                            onTap: () => context.push('/subscriptions/${e.id}'),
+                          ),
+                      ],
                     ),
         ),
       ]),

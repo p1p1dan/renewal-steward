@@ -7,6 +7,7 @@ import '../../core/enums.dart';
 import '../../core/mailboxes.dart';
 import '../../providers.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/resource_card.dart';
 import '../widgets/resource_tile.dart';
 
 class DomainListPage extends ConsumerStatefulWidget {
@@ -50,13 +51,13 @@ class _DomainListPageState extends ConsumerState<DomainListPage> {
     }
     if (_onlySoon) {
       list = list.where((e) {
-        final d = parseIsoDate(e.expiryDate);
+        final d = resolvedExpiry(expiryDate: e.expiryDate, openedOn: e.openedOn, billingCycle: e.billingCycle);
         return d != null && daysUntil(d)! <= 60;
       }).toList();
     }
     list.sort((a, b) {
-      final da = parseIsoDate(a.expiryDate) ?? DateTime(9999);
-      final db = parseIsoDate(b.expiryDate) ?? DateTime(9999);
+      final da = resolvedExpiry(expiryDate: a.expiryDate, openedOn: a.openedOn, billingCycle: a.billingCycle) ?? DateTime(9999);
+      final db = resolvedExpiry(expiryDate: b.expiryDate, openedOn: b.openedOn, billingCycle: b.billingCycle) ?? DateTime(9999);
       return da.compareTo(db);
     });
 
@@ -91,25 +92,27 @@ class _DomainListPageState extends ConsumerState<DomainListPage> {
                     actionLabel: '添加域名',
                     onAction: () => context.push('/domains/new'),
                   )
-                : ListView.builder(
+                : AdaptiveResourceCollection(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                    itemCount: list.length,
-                    itemBuilder: (context, i) {
-                      final e = list[i];
-                      final known = decodeMailboxEmails(e.mailboxEmails).length;
-                      final bits = [
-                        if (e.registrar.isNotEmpty) e.registrar else '域名',
-                        if (known > 0) '已知 $known 个邮箱',
-                      ];
-                      return ResourceTile(
-                        title: e.name,
-                        subtitle: bits.join(' · '),
-                        expiry: parseIsoDate(e.expiryDate),
-                        fee: e.fee,
-                        currency: MoneyCurrency.fromCode(e.currency),
-                        onTap: () => context.push('/domains/${e.id}'),
-                      );
-                    },
+                    items: [
+                      for (final e in list)
+                        ResourceCardData(
+                          title: e.name,
+                          subtitle: [
+                            if (e.registrar.isNotEmpty) e.registrar else '域名',
+                            if (decodeMailboxEmails(e.mailboxEmails).isNotEmpty)
+                              '已知 ${decodeMailboxEmails(e.mailboxEmails).length} 个邮箱',
+                          ].join(' · '),
+                          expiry: resolvedExpiry(
+                            expiryDate: e.expiryDate,
+                            openedOn: e.openedOn,
+                            billingCycle: e.billingCycle,
+                          ),
+                          fee: e.fee,
+                          currency: MoneyCurrency.fromCode(e.currency),
+                          onTap: () => context.push('/domains/${e.id}'),
+                        ),
+                    ],
                   ),
           ),
         ],

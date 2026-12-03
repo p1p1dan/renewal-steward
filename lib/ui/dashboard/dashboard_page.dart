@@ -12,7 +12,7 @@ import '../../providers.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/add_menu.dart';
 import '../widgets/placeholders.dart';
-import '../widgets/resource_tile.dart';
+import '../widgets/resource_card.dart';
 
 String currencyNoun(MoneyCurrency c) => switch (c) {
   MoneyCurrency.cny => '人民币',
@@ -76,30 +76,38 @@ class _DashboardBody extends StatelessWidget {
     );
     final colors = AppColors.of(context);
     final wide = MediaQuery.sizeOf(context).width >= kMediumBreakpoint;
+    final attention = SummaryCard(
+      onTap: () => context.push('/todos'),
+      child: _AttentionCard(overdue: overdue, soon: soon),
+    );
+    final kpi = SummaryCard(
+      onTap: () => context.go('/ledger'),
+      child: _MonthKpi(
+        display: display,
+        expense: totals.expense,
+        income: totals.income,
+        balance: totals.profit,
+        estimateCount: summary.estimateCount,
+      ),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        _AttentionCard(
-          overdue: overdue,
-          soon: soon,
-          onTap: () {
-            if (todos.isEmpty) {
-              context.push('/todos');
-            } else {
-              context.push('/todos');
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        _MonthKpi(
-          display: display,
-          expense: totals.expense,
-          income: totals.income,
-          balance: totals.profit,
-          estimateCount: summary.estimateCount,
-          onTap: () => context.go('/ledger'),
-        ),
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: attention),
+              const SizedBox(width: 12),
+              Expanded(child: kpi),
+            ],
+          )
+        else ...[
+          attention,
+          const SizedBox(height: 12),
+          kpi,
+        ],
         const SizedBox(height: 20),
         Text('帐盘入口', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -126,13 +134,24 @@ class _DashboardBody extends StatelessWidget {
             ),
           )
         else ...[
-          for (final item in todos.take(5))
-            ResourceTile(
-              title: item.title,
-              subtitle: item.subtitle,
-              expiry: item.expiry,
-              onTap: () => _open(context, item),
-            ),
+          AdaptiveResourceCollection(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            items: [
+              for (final item in todos.take(wide ? 8 : 5))
+                ResourceCardData(
+                  title: item.title,
+                  subtitle: item.subtitle,
+                  expiry: item.expiry,
+                  fee: item.fee,
+                  currency: item.currency,
+                  display: display,
+                  fx: fx,
+                  onTap: () => _open(context, item),
+                ),
+            ],
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -170,12 +189,10 @@ class _AttentionCard extends StatelessWidget {
   const _AttentionCard({
     required this.overdue,
     required this.soon,
-    required this.onTap,
   });
 
   final int overdue;
   final int soon;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +202,6 @@ class _AttentionCard extends StatelessWidget {
       text = '最近没有即将到期的项目。';
     } else if (overdue > 0 && soon > 0) {
       text = '有 $overdue 项已逾期，*暂存*';
-      // split below
     } else if (overdue > 0) {
       text = '有 $overdue 项已逾期。';
     } else {
@@ -202,30 +218,23 @@ class _AttentionCard extends StatelessWidget {
       lines.add(TextSpan(text: text));
     }
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('需要留意', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text.rich(
-              TextSpan(
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: overdue > 0
-                      ? colors.overdue
-                      : (soon > 0 ? colors.due : colors.body),
-                  fontWeight: FontWeight.w500,
-                ),
-                children: lines,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('需要留意', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: overdue > 0
+                  ? colors.overdue
+                  : (soon > 0 ? colors.due : colors.body),
+              fontWeight: FontWeight.w500,
             ),
-          ],
+            children: lines,
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -237,7 +246,6 @@ class _MonthKpi extends StatelessWidget {
     required this.income,
     required this.balance,
     required this.estimateCount,
-    required this.onTap,
   });
 
   final MoneyCurrency display;
@@ -245,47 +253,39 @@ class _MonthKpi extends StatelessWidget {
   final double income;
   final double balance;
   final int estimateCount;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '本月（${currencyNoun(display)}）',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 12),
+        Row(
           children: [
-            Text(
-              '本月（${currencyNoun(display)}）',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: _KpiCell(label: '支出', amount: expense, display: display)),
-                Expanded(child: _KpiCell(label: '收入', amount: income, display: display)),
-                Expanded(
-                  child: _KpiCell(
-                    label: '结余',
-                    amount: balance,
-                    display: display,
-                    signed: true,
-                    color: balance < 0 ? colors.overdue : null,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              estimateCount == 0 ? '估算未计入结余' : '$estimateCount 笔估算未计入结余',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.muted),
+            Expanded(child: _KpiCell(label: '支出', amount: expense, display: display)),
+            Expanded(child: _KpiCell(label: '收入', amount: income, display: display)),
+            Expanded(
+              child: _KpiCell(
+                label: '结余',
+                amount: balance,
+                display: display,
+                signed: true,
+                color: balance < 0 ? colors.overdue : null,
+              ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(
+          estimateCount == 0 ? '估算未计入结余' : '$estimateCount 笔估算未计入结余',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.muted),
+        ),
+      ],
     );
   }
 }
@@ -348,32 +348,34 @@ class _InventoryGrid extends StatelessWidget {
       crossAxisCount: columns,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: wide ? 2.8 : 2.4,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
+      childAspectRatio: wide ? 2.6 : 2.2,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
       children: [
         for (final item in items)
-          InkWell(
-            onTap: () => context.push(item.path),
-            borderRadius: BorderRadius.circular(10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                child: Row(
-                  children: [
-                    Icon(item.icon, color: colors.ink, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(item.label, style: Theme.of(context).textTheme.bodyLarge),
-                    ),
-                    Text(
-                      '${item.count}',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontFeatures: kTabularFigures,
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.push(item.path),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Icon(item.icon, color: colors.ink, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(item.label, style: Theme.of(context).textTheme.bodyLarge),
                       ),
-                    ),
-                  ],
+                      Text(
+                        '${item.count}',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontFeatures: kTabularFigures,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
