@@ -99,9 +99,9 @@ class _SeatAddPageState extends ConsumerState<SeatAddPage> {
         appBar: AppBar(title: const Text('添加席位邮箱')),
         body: EmptyState(
           icon: Icons.groups_outlined,
-          title: '还没有管理员账户。有收据的账户可以在这里添加',
-          message: '席位邮箱必须挂到一个已有的管理员账户下，不能另存成一条独立团队。',
-          actionLabel: '添加管理员账户',
+          title: '还没有团队',
+          message: '席位邮箱必须挂到「我的团队」里已有的管理员账户下，不能另存成独立子号。',
+          actionLabel: '添加团队',
           onAction: () => context.push('/teams/new'),
         ),
       );

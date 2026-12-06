@@ -29,9 +29,9 @@ class _TeamListPageState extends ConsumerState<TeamListPage> {
     final settings = ref.watch(settingsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('我管理的团队'),
+        title: const Text('我的团队'),
         actions: [
-          TextButton(onPressed: () => context.push('/teams/new'), child: const Text('添加管理员账户')),
+          TextButton(onPressed: () => context.push('/teams/new'), child: const Text('添加团队')),
         ],
       ),
       body: async.when(
@@ -54,15 +54,15 @@ class _TeamListPageState extends ConsumerState<TeamListPage> {
           if (list.isEmpty && q.isEmpty) {
             return EmptyState(
               icon: Icons.groups_outlined,
-              title: '还没有管理员账户。有收据的账户可以在这里添加',
-              message: '只有收到过类似收据的账户，才记为你管理的管理员账户。',
-              actionLabel: '添加管理员账户',
+              title: '还没有团队',
+              message: '这里登记你作为管理员管理的 Claude Team。',
+              actionLabel: '添加团队',
               onAction: () => context.push('/teams/new'),
             );
           }
           return Column(children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: SearchBox(controller: _search, hint: '搜索管理员账户或工作区', onChanged: (v) => setState(() => _query = v)),
             ),
             Expanded(
@@ -73,10 +73,11 @@ class _TeamListPageState extends ConsumerState<TeamListPage> {
                         for (final e in list)
                           ResourceCardData(
                             title: e.account,
-                            subtitle: organizationSeatSummary(
+                            subtitle: seatUsageLine(
                               seatCount: e.seatCount,
                               premiumSeatCount: e.premiumSeatCount,
                               standardSeatCount: e.standardSeatCount,
+                              seatEmails: decodeSeatEmails(e.seatEmails),
                             ),
                             expiry: resolvedExpiry(
                               expiryDate: e.expiryDate,

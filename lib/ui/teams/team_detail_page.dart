@@ -55,14 +55,19 @@ class TeamDetailPage extends ConsumerWidget {
       standardSeatCount: e.standardSeatCount,
     );
     final standard = e.standardSeatCount;
-    final monthly = (e.fee == null || e.fee == 0) ? null : cycle.monthlyEquivalent(e.fee!);
-    final monthlyDisplay = monthly == null
-        ? null
-        : settings.fxTable.convert(monthly, currency, settings.displayCurrency);
+    final total = organizationSeatTotal(
+      seatCount: e.seatCount,
+      premiumSeatCount: e.premiumSeatCount,
+      standardSeatCount: e.standardSeatCount,
+    );
     final emails = [
       for (final s in decodeSeatEmails(e.seatEmails))
         if (s.trim().isNotEmpty) s.trim(),
     ];
+    final monthly = (e.fee == null || e.fee == 0) ? null : cycle.monthlyEquivalent(e.fee!);
+    final monthlyDisplay = monthly == null
+        ? null
+        : settings.fxTable.convert(monthly, currency, settings.displayCurrency);
 
     return Scaffold(
       appBar: AppBar(
@@ -87,7 +92,7 @@ class TeamDetailPage extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           RemainingTime(expiry: expiry, large: true),
           const SizedBox(height: 4),
@@ -97,19 +102,22 @@ class TeamDetailPage extends ConsumerWidget {
               color: AppColors.of(context).muted,
             ),
           ),
-          const SizedBox(height: 20),
-          Text('组织合计', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 16),
+          Text('团队', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           DetailCard(children: [
-            KvRow('管理员账户', e.account),
+            KvRow('管理员', e.account),
+            KvRow('席位', '${emails.length}/$total'),
             KvRow('高级席位', '$premium'),
             KvRow('标准席位', '$standard'),
             if (monthlyDisplay != null) ...[
               KvRow('月费', formatMoney(monthlyDisplay, settings.displayCurrency)),
               if (currency != settings.displayCurrency)
                 KvRow('月费（原币）', formatMoney(monthly!, currency)),
-            ] else
-              const KvRow('月费', ''),
+            ] else if (e.fee != null)
+              KvRow('费用', formatMoney(e.fee!, currency))
+            else
+              const KvRow('费用', ''),
           ]),
           const SizedBox(height: 16),
           Text('关联', style: Theme.of(context).textTheme.titleMedium),
@@ -120,15 +128,34 @@ class TeamDetailPage extends ConsumerWidget {
             KvRow('信用卡', cardLabel, onTap: card == null ? null : () => context.push('/cards/${card.id}')),
           ]),
           const SizedBox(height: 16),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('席位'),
-            subtitle: Text(emails.isEmpty ? '还没有登记成员邮箱' : '已记录 ${emails.length} 个成员邮箱'),
-            trailing: const Text('查看'),
-            onTap: () => context.push('/teams/$id/seats'),
+          Row(
+            children: [
+              Expanded(
+                child: Text('团队成员', style: Theme.of(context).textTheme.titleMedium),
+              ),
+              TextButton(
+                onPressed: () => context.push('/seats/new', extra: id),
+                child: const Text('添加邮箱'),
+              ),
+            ],
           ),
+          const SizedBox(height: 4),
+          if (emails.isEmpty)
+            Text(
+              '还没有登记成员邮箱。你自己管理的团队成员列在这里，不会出现在「我的子号」。',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.of(context).muted,
+              ),
+            )
+          else
+            DetailCard(
+              children: [
+                for (var i = 0; i < emails.length; i++)
+                  KvRow('成员 ${i + 1}', emails[i]),
+              ],
+            ),
           if (e.notes.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             KvRow('备注', e.notes),
           ],
           const SizedBox(height: 20),

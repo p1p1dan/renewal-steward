@@ -80,12 +80,12 @@ class _DashboardBody extends StatelessWidget {
         final attention = SummaryCard(
           color: colors.deep,
           onTap: () => context.push('/todos'),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           child: _AttentionCard(overdue: overdue, soon: soon),
         );
         final kpi = SummaryCard(
           onTap: () => context.go('/ledger'),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           child: _MonthKpi(
             display: display,
             expense: totals.expense,
@@ -108,7 +108,7 @@ class _DashboardBody extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: colors.muted),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             if (twoColumn)
               IntrinsicHeight(
                 child: Row(
@@ -125,17 +125,23 @@ class _DashboardBody extends StatelessWidget {
               const SizedBox(height: 14),
               kpi,
             ],
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
             Text('帐盘入口', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 14),
             _InventoryGrid(
               wide: wide,
               items: [
                 _Inv(
-                  '团队',
+                  '我的团队',
                   data.managedTeams.length,
                   '/teams',
                   Icons.groups_outlined,
+                ),
+                _Inv(
+                  '我的子号',
+                  data.joinedSeats.length,
+                  '/joined',
+                  Icons.person_outline,
                 ),
                 _Inv(
                   '服务器',
@@ -164,7 +170,7 @@ class _DashboardBody extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
@@ -449,9 +455,9 @@ class _InventoryGrid extends StatelessWidget {
       crossAxisCount: wide ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: wide ? 2.7 : 1.65,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      childAspectRatio: wide ? 3.6 : 2.8,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
       children: [
         for (final item in items)
           Card(
@@ -459,19 +465,19 @@ class _InventoryGrid extends StatelessWidget {
             child: InkWell(
               onTap: () => context.push(item.path),
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
                     Container(
-                      width: 38,
-                      height: 38,
+                      width: 32,
+                      height: 32,
                       decoration: BoxDecoration(
                         color: colors.tint,
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      child: Icon(item.icon, color: colors.ink, size: 21),
+                      child: Icon(item.icon, color: colors.ink, size: 18),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         item.label,

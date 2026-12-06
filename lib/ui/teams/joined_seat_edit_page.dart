@@ -107,7 +107,7 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
   Widget build(BuildContext context) {
     if (!_ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
-      appBar: AppBar(title: Text(_isNew ? '添加我加入的席位' : '编辑加入的席位')),
+      appBar: AppBar(title: Text(_isNew ? '添加子号' : '编辑子号')),
       body: Form(
         key: _form,
         child: ListView(

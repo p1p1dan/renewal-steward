@@ -52,82 +52,70 @@ class ResourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final feeLine = feeLabelOf(item);
+    final theme = Theme.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: item.onTap,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final bounded = constraints.maxHeight.isFinite;
-            return ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 142),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: Theme.of(context).textTheme.titleMedium,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: colors.muted,
-                          size: 20,
-                        ),
-                      ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (item.subtitle != null &&
-                        item.subtitle!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        item.subtitle!.trim(),
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: colors.muted),
-                        maxLines: 2,
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.muted,
+                    size: 18,
+                  ),
+                ],
+              ),
+              if (item.subtitle != null && item.subtitle!.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  item.subtitle!.trim(),
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (feeLine != null)
+                    Expanded(
+                      child: Text(
+                        feeLine,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontFeatures: kTabularFigures,
+                          letterSpacing: -0.2,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                    if (bounded) const Spacer() else const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (feeLine != null)
-                          Expanded(
-                            child: Text(
-                              feeLine,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontFeatures: kTabularFigures,
-                                    letterSpacing: -0.2,
-                                  ),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        if (item.showExpiry)
-                          ExpiryBadge(expiry: item.expiry, compact: true)
-                        else
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: colors.muted,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+                    )
+                  else
+                    const Spacer(),
+                  if (item.showExpiry)
+                    ExpiryBadge(expiry: item.expiry, compact: true),
+                ],
               ),
-            );
-          },
+            ],
+          ),
         ),
       ),
     );
@@ -138,7 +126,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
   const AdaptiveResourceCollection({
     super.key,
     required this.items,
-    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
     this.shrinkWrap = false,
     this.physics,
   });
@@ -158,7 +146,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 14.0;
+        const gap = 8.0;
         final width = constraints.maxWidth;
         final columns = columnsFor(width);
         if (shrinkWrap) {
@@ -185,7 +173,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
             padding: padding,
             physics: physics,
             itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, i) => ResourceCard(item: items[i]),
           );
         }
@@ -196,7 +184,8 @@ class AdaptiveResourceCollection extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            childAspectRatio: 1.75,
+            // Short card-rows on wide screens (~70px), not tall tiles.
+            mainAxisExtent: 76,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) => ResourceCard(item: items[i]),
@@ -212,7 +201,7 @@ class SummaryCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.color,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(16),
   });
 
   final Widget child;

@@ -111,3 +111,28 @@ String organizationSeatSummary({
   if (standard > 0) parts.add('$standard 个标准席');
   return parts.join('，');
 }
+
+/// List-row summary: filled/total seats, plus premium/standard when present.
+String seatUsageLine({
+  required int seatCount,
+  required int premiumSeatCount,
+  required int standardSeatCount,
+  required Iterable<String?> seatEmails,
+}) {
+  final total = organizationSeatTotal(
+    seatCount: seatCount,
+    premiumSeatCount: premiumSeatCount,
+    standardSeatCount: standardSeatCount,
+  );
+  final filled = filledSeatCount(seatEmails);
+  final usage = '席位 $filled/$total';
+  final tier = organizationSeatSummary(
+    seatCount: seatCount,
+    premiumSeatCount: premiumSeatCount,
+    standardSeatCount: standardSeatCount,
+  );
+  if (premiumSeatCount == 0 && standardSeatCount == 0) {
+    return usage;
+  }
+  return '$usage · $tier';
+}
