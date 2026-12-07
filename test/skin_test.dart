@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:renewal_steward/app.dart';
 import 'package:renewal_steward/data/app_database.dart';
-import 'package:renewal_steward/data/demo_data.dart';
-import 'package:renewal_steward/data/repository.dart';
 import 'package:renewal_steward/providers.dart';
 import 'package:renewal_steward/services/notifications.dart';
 import 'package:renewal_steward/services/settings.dart';
@@ -63,21 +61,45 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The phone settings page is one lazy ListView, and the currency card
+    // also contains horizontal text-field scrollables. At 390x844 that card
+    // fills the viewport and cache extent, so 「界面皮肤」 is not built until
+    // the page list itself is scrolled.
+    await tester.scrollUntilVisible(
+      find.text('界面皮肤'),
+      400,
+      scrollable: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
     expect(find.text('界面皮肤'), findsOneWidget);
     expect(find.byType(SkinSection), findsOneWidget);
 
     final sticker = find.text('奶油贴纸');
-    await tester.ensureVisible(sticker);
-    await tester.tap(sticker);
-    await tester.pumpAndSettle();
+    await _centerAndTap(tester, sticker);
     expect(prefs.getString('app_skin'), 'sticker');
     expect(AppStyle.of(tester.element(sticker)).skin, AppSkin.sticker);
 
     final console = find.text('暗夜指挥');
-    await tester.ensureVisible(console);
-    await tester.tap(console);
-    await tester.pumpAndSettle();
+    await _centerAndTap(tester, console);
     expect(prefs.getString('app_skin'), 'console');
     expect(Theme.of(tester.element(console)).brightness, Brightness.dark);
   });
+}
+
+/// Brings [target] into the middle of the settings list.
+///
+/// [Scrollable.ensureVisible] with the default alignment pins the label to the
+/// top of the list viewport, which sits under the app bar, so the tap misses.
+Future<void> _centerAndTap(WidgetTester tester, Finder target) async {
+  final scrollable = find.byWidgetPredicate(
+    (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+  );
+  if (target.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(target, 400, scrollable: scrollable);
+  }
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
 }
