@@ -14,6 +14,7 @@ class ExpiryBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     final days = daysUntil(expiry);
     final color = remainingTimeColor(days, colors);
     final label = compact
@@ -27,7 +28,10 @@ class ExpiryBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: attention ? color.withValues(alpha: 0.10) : colors.tint,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(style.radiusSm),
+        border: style.sticker
+            ? Border.all(color: color.withValues(alpha: .72), width: style.borderWidth)
+            : null,
       ),
       child: Text(
         label,

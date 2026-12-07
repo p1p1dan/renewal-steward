@@ -11,6 +11,7 @@ import 'data/repository.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
 import 'services/sync_client.dart';
+import 'theme/skins.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw StateError('SharedPreferences 未注入');
@@ -44,6 +45,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final next = state.copyWith(themeMode: mode);
     await _store.save(next);
     state = next;
+  }
+
+  Future<void> setSkin(AppSkin skin) async {
+    if (state.skin == skin) return;
+    final next = state.copyWith(skin: skin);
+    state = next;
+    await _store.save(next);
   }
 
   Future<void> setNotifications(bool enabled) async {

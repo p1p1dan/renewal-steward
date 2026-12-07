@@ -18,7 +18,7 @@ class BlockPlaceholder extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.divider.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).radiusSm),
       ),
     );
   }

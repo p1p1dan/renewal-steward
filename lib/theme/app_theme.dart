@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'skins.dart';
 import 'tokens.dart';
 
+export 'skins.dart';
 export 'tokens.dart';
 
-TextTheme _textTheme(TextTheme base, Color typeColor) {
+TextTheme _textTheme(
+  TextTheme base,
+  Color typeColor,
+  AppSkin skin,
+  AppSkinSpec spec,
+) {
   TextStyle? sized(
     TextStyle? style,
     double size,
@@ -21,21 +28,9 @@ TextTheme _textTheme(TextTheme base, Color typeColor) {
     );
   }
 
-  return base.copyWith(
-    headlineLarge: sized(
-      base.headlineLarge,
-      32,
-      FontWeight.w700,
-      letter: -0.7,
-      height: 1.25,
-    ),
-    headlineMedium: sized(
-      base.headlineMedium,
-      28,
-      FontWeight.w700,
-      letter: -0.5,
-      height: 1.3,
-    ),
+  final text = base.copyWith(
+    headlineLarge: sized(base.headlineLarge, 32, FontWeight.w700, letter: -0.7, height: 1.25),
+    headlineMedium: sized(base.headlineMedium, 28, FontWeight.w700, letter: -0.5, height: 1.3),
     headlineSmall: sized(base.headlineSmall, 24, FontWeight.w600, letter: -0.3),
     titleLarge: sized(base.titleLarge, 22, FontWeight.w600, letter: -0.2),
     titleMedium: sized(base.titleMedium, 16, FontWeight.w600),
@@ -47,18 +42,45 @@ TextTheme _textTheme(TextTheme base, Color typeColor) {
     labelMedium: sized(base.labelMedium, 13, FontWeight.w500),
     labelSmall: sized(base.labelSmall, 12, FontWeight.w500),
   );
+  TextStyle? display(TextStyle? style) {
+    final weight = switch (skin) {
+      AppSkin.sticker => FontWeight.w900,
+      AppSkin.swiss => FontWeight.w800,
+      AppSkin.editorial => FontWeight.w600,
+      _ => style?.fontWeight,
+    };
+    return style?.copyWith(
+      fontFamily: spec.displayFontFamily,
+      fontFamilyFallback: spec.displayFontFamilyFallback,
+      fontWeight: weight,
+    );
+  }
+
+  return text.copyWith(
+    headlineLarge: display(text.headlineLarge),
+    headlineMedium: display(text.headlineMedium),
+    headlineSmall: display(text.headlineSmall),
+    titleLarge: display(text.titleLarge),
+    titleMedium: display(text.titleMedium),
+  );
 }
 
-ThemeData buildTheme(Brightness brightness) {
-  final colors = brightness == Brightness.light
-      ? AppColors.light
-      : AppColors.dark;
+ThemeData buildTheme(
+  Brightness brightness, {
+  AppSkin skin = AppSkin.editorial,
+}) {
+  final effectiveBrightness = skin.fixedDark ? Brightness.dark : brightness;
+  final spec = appSkinSpec(skin);
+  final colors = spec.colors(effectiveBrightness);
+  final style = spec.style(effectiveBrightness);
   final scheme = ColorScheme(
-    brightness: brightness,
+    brightness: effectiveBrightness,
     primary: colors.ink,
     onPrimary: colors.onInk,
     secondary: colors.signal,
-    onSecondary: colors.onInk,
+    onSecondary: skin == AppSkin.swiss || skin == AppSkin.sticker
+        ? colors.body
+        : colors.onInk,
     error: colors.overdue,
     onError: colors.onInk,
     surface: colors.paper,
@@ -68,37 +90,29 @@ ThemeData buildTheme(Brightness brightness) {
     outlineVariant: colors.divider,
     surfaceContainerHighest: colors.surfaceRaised,
     primaryContainer: colors.tint,
-    onPrimaryContainer: brightness == Brightness.light
-        ? colors.deep
-        : colors.body,
+    onPrimaryContainer: colors.body,
   );
 
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    brightness: brightness,
-    visualDensity: VisualDensity.standard,
+    brightness: effectiveBrightness,
+    visualDensity: style.compact ? VisualDensity.compact : VisualDensity.standard,
     scaffoldBackgroundColor: colors.paper,
-    fontFamily: 'Noto Sans SC',
-    fontFamilyFallback: const [
-      'PingFang SC',
-      'Hiragino Sans GB',
-      'Microsoft YaHei',
-      'Noto Sans CJK SC',
-      'Source Han Sans SC',
-      'Roboto',
-      'sans-serif',
-    ],
-    extensions: <ThemeExtension<dynamic>>[colors],
+    fontFamily: spec.fontFamily,
+    fontFamilyFallback: spec.fontFamilyFallback,
+    shadowColor: style.shadowColor,
+    extensions: <ThemeExtension<dynamic>>[colors, style],
   );
-  final text = _textTheme(base.textTheme, colors.body);
-  final radius = BorderRadius.circular(AppRadius.md);
+  final text = _textTheme(base.textTheme, colors.body, skin, spec);
+  final radius = BorderRadius.circular(style.radiusMd);
+  final border = BorderSide(color: colors.divider, width: style.borderWidth);
 
   return base.copyWith(
     textTheme: text,
     appBarTheme: AppBarTheme(
       centerTitle: false,
-      toolbarHeight: 68,
+      toolbarHeight: style.compact ? 60 : 68,
       scrolledUnderElevation: 0,
       elevation: 0,
       backgroundColor: colors.paper,
@@ -108,26 +122,28 @@ ThemeData buildTheme(Brightness brightness) {
       actionsPadding: const EdgeInsets.only(right: 12),
     ),
     cardTheme: CardThemeData(
-      elevation: 0,
+      elevation: style.cardElevation,
+      shadowColor: style.shadowColor,
       color: colors.surfaceRaised,
       surfaceTintColor: colors.surfaceRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: colors.divider),
+        borderRadius: BorderRadius.circular(style.radiusLg),
+        side: border,
       ),
       margin: EdgeInsets.zero,
     ),
     listTileTheme: ListTileThemeData(
+      dense: style.compact,
       iconColor: colors.muted,
       textColor: colors.body,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-      minVerticalPadding: 12,
+      contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: style.compact ? 2 : 4),
+      minVerticalPadding: style.compact ? 8 : 12,
       shape: RoundedRectangleBorder(borderRadius: radius),
       titleTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
       subtitleTextStyle: text.bodySmall?.copyWith(color: colors.muted),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 72,
+      height: style.compact ? 64 : 72,
       elevation: 0,
       backgroundColor: colors.surfaceRaised,
       surfaceTintColor: colors.surfaceRaised,
@@ -143,7 +159,7 @@ ThemeData buildTheme(Brightness brightness) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
           fontSize: 12,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? colors.ink : colors.muted,
         );
       }),
@@ -158,8 +174,8 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     dividerTheme: DividerThemeData(
       color: colors.divider,
-      space: 1,
-      thickness: 1,
+      space: style.borderWidth,
+      thickness: style.borderWidth,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -169,32 +185,28 @@ ThemeData buildTheme(Brightness brightness) {
       floatingLabelStyle: text.labelLarge?.copyWith(color: colors.ink),
       prefixIconColor: colors.muted,
       suffixIconColor: colors.muted,
-      border: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: colors.divider),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: colors.divider),
-      ),
+      border: OutlineInputBorder(borderRadius: radius, borderSide: border),
+      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: border),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide(color: colors.ink, width: 1.6),
+        borderSide: BorderSide(color: colors.ink, width: style.borderWidth + .6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide(color: colors.overdue),
+        borderSide: BorderSide(color: colors.overdue, width: style.borderWidth),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide(color: colors.overdue, width: 1.6),
+        borderSide: BorderSide(color: colors.overdue, width: style.borderWidth + .6),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: style.compact ? 12 : 15),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(44, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+        minimumSize: Size(44, style.compact ? 44 : 48),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: style.compact ? 10 : 13),
+        elevation: style.cardElevation,
+        shadowColor: style.shadowColor,
         backgroundColor: colors.ink,
         foregroundColor: colors.onInk,
         disabledBackgroundColor: colors.divider,
@@ -205,12 +217,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(44, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+        minimumSize: Size(44, style.compact ? 44 : 48),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: style.compact ? 10 : 13),
         foregroundColor: colors.ink,
         backgroundColor: colors.surfaceRaised,
         shape: RoundedRectangleBorder(borderRadius: radius),
-        side: BorderSide(color: colors.divider),
+        side: border,
         textStyle: text.labelLarge?.copyWith(fontSize: 15),
       ),
     ),
@@ -219,7 +231,7 @@ ThemeData buildTheme(Brightness brightness) {
         minimumSize: const Size(44, 44),
         foregroundColor: colors.ink,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(style.radiusSm),
         ),
         textStyle: text.labelLarge,
       ),
@@ -228,14 +240,14 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: colors.ink,
       foregroundColor: colors.onInk,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(style.radiusLg),
       ),
     ),
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(style.radiusSm),
       ),
-      side: BorderSide(color: colors.divider),
+      side: border,
       backgroundColor: colors.surfaceRaised,
       selectedColor: colors.tint,
       checkmarkColor: colors.ink,
@@ -246,15 +258,26 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: colors.surfaceRaised,
       modalBackgroundColor: colors.surfaceRaised,
       surfaceTintColor: colors.surfaceRaised,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(style.radiusXl)),
+        side: border,
       ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surfaceRaised,
+      surfaceTintColor: colors.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(style.radiusLg),
+        side: border,
+      ),
+      titleTextStyle: text.titleLarge,
+      contentTextStyle: text.bodyMedium,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.deep,
       contentTextStyle: text.bodyMedium?.copyWith(color: colors.onDeep),
-      shape: RoundedRectangleBorder(borderRadius: radius),
+      shape: RoundedRectangleBorder(borderRadius: radius, side: border),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: colors.ink,

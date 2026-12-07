@@ -48,9 +48,9 @@ class _RenewalStewardAppState extends ConsumerState<RenewalStewardApp> {
     return MaterialApp.router(
       title: '续费管家',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: settings.themeMode,
+      theme: buildTheme(Brightness.light, skin: settings.skin),
+      darkTheme: buildTheme(Brightness.dark, skin: settings.skin),
+      themeMode: settings.skin.fixedDark ? ThemeMode.dark : settings.themeMode,
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN'), Locale('zh'), Locale('en')],
       localizationsDelegates: const [

@@ -576,7 +576,7 @@ class _LedgerRow extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: isIncome ? colors.tint : colors.paper,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderRadius: BorderRadius.circular(AppStyle.of(context).radiusMd),
                   ),
                   child: Icon(
                     isIncome

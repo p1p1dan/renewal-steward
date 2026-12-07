@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="续费管家五套高保真界面设计原型：静奢编辑、暗夜指挥、瑞士极简、柔光浮岛与奶油贴纸。">
+  <title>续费管家 · 五种界面设计方向</title>
+  <link rel="icon" href="../assets/icon/app_icon.png">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/sticker.css">
+</head>
+<body data-theme="editorial" data-viewport="desktop">
+  <header class="prototype-toolbar">
+    <div class="prototype-brand">
+      <span class="prototype-brand-mark">R</span>
+      <span>设计探索</span>
+      <span class="prototype-count">05</span>
+    </div>
+    <nav class="theme-switcher" aria-label="切换设计风格">
+      <button class="theme-choice" type="button" data-theme="editorial" aria-pressed="true"><span class="theme-dot dot-editorial"></span>静奢编辑</button>
+      <button class="theme-choice" type="button" data-theme="console" aria-pressed="false"><span class="theme-dot dot-console"></span>暗夜指挥</button>
+      <button class="theme-choice" type="button" data-theme="swiss" aria-pressed="false"><span class="theme-dot dot-swiss"></span>瑞士极简</button>
+      <button class="theme-choice" type="button" data-theme="glass" aria-pressed="false"><span class="theme-dot dot-glass"></span>柔光浮岛</button>
+      <button class="theme-choice" type="button" data-theme="sticker" aria-pressed="false"><span class="theme-dot dot-sticker"></span>奶油贴纸</button>
+    </nav>
+    <div class="viewport-switcher" aria-label="切换预览尺寸">
+      <button type="button" data-viewport="desktop" aria-pressed="true">桌面</button>
+      <button type="button" data-viewport="mobile" aria-pressed="false">手机</button>
+    </div>
+  </header>
+  <div class="prototype-caption">
+    <span id="theme-index">01 / 05</span>
+    <span id="theme-note">纸感、留白与编辑排版，让财务工具更安静可信。</span>
+    <span>同一数据 · 五种体验</span>
+  </div>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="scripts/data.txt" defer></script>
+  <script src="scripts/icons.txt" defer></script>
+  <script src="scripts/views.txt" defer></script>
+  <script src="scripts/app.txt" defer></script>
+</body>
+</html>

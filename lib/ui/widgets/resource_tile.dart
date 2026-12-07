@@ -103,21 +103,26 @@ class SearchBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     return TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: hint,
-        fillColor: colors.tint,
+        fillColor: style.sticker ? colors.surfaceRaised : colors.tint,
         prefixIcon: const Icon(Icons.search),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(style.radiusMd),
+          borderSide: style.sticker
+              ? BorderSide(color: colors.divider, width: style.borderWidth)
+              : BorderSide.none,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(style.radiusMd),
+          borderSide: style.sticker
+              ? BorderSide(color: colors.divider, width: style.borderWidth)
+              : BorderSide.none,
         ),
         suffixIcon: controller.text.isEmpty
             ? null

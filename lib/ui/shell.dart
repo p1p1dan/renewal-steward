@@ -37,6 +37,7 @@ class HomeShell extends ConsumerWidget {
     final wide = isWideLayout(context);
     final sync = ref.watch(syncUiProvider);
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     final banner = sync.error == null
         ? null
         : Material(
@@ -83,6 +84,9 @@ class HomeShell extends ConsumerWidget {
               width: 248,
               child: Material(
                 color: colors.deep,
+                shape: style.sticker
+                    ? Border(right: BorderSide(color: colors.divider, width: style.borderWidth))
+                    : null,
                 child: SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
@@ -97,14 +101,19 @@ class HomeShell extends ConsumerWidget {
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: colors.onDeep.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
-                                  ),
+                                  color: style.sticker
+                                      ? colors.signal
+                                      : colors.onDeep.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(style.radiusMd),
+                                  border: style.sticker
+                                      ? Border.all(color: colors.divider, width: style.borderWidth)
+                                      : null,
                                 ),
                                 child: Icon(
-                                  Icons.autorenew_rounded,
-                                  color: colors.onDeep,
+                                  style.sticker
+                                      ? Icons.sentiment_satisfied_alt_rounded
+                                      : Icons.autorenew_rounded,
+                                  color: style.sticker ? colors.body : colors.onDeep,
                                   size: 25,
                                 ),
                               ),
@@ -169,8 +178,8 @@ class HomeShell extends ConsumerWidget {
                           child: FilledButton.icon(
                             onPressed: () => showAddMenu(context),
                             style: FilledButton.styleFrom(
-                              backgroundColor: colors.onDeep,
-                              foregroundColor: colors.deep,
+                              backgroundColor: style.sidebarAccent,
+                              foregroundColor: style.onSidebarAccent,
                             ),
                             icon: const Icon(Icons.add, size: 20),
                             label: const Text('添加'),
@@ -180,10 +189,15 @@ class HomeShell extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: colors.onDeep.withValues(alpha: 0.07),
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            color: style.sticker
+                                ? colors.tint
+                                : colors.onDeep.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(style.radiusLg),
                             border: Border.all(
-                              color: colors.onDeep.withValues(alpha: 0.09),
+                              color: style.sticker
+                                  ? colors.divider
+                                  : colors.onDeep.withValues(alpha: 0.09),
+                              width: style.borderWidth,
                             ),
                           ),
                           child: Column(
@@ -191,7 +205,9 @@ class HomeShell extends ConsumerWidget {
                             children: [
                               Icon(
                                 Icons.shield_outlined,
-                                color: colors.onDeep.withValues(alpha: 0.82),
+                                color: style.sticker
+                                    ? colors.ink
+                                    : colors.onDeep.withValues(alpha: 0.82),
                                 size: 22,
                               ),
                               const SizedBox(height: 12),
@@ -255,7 +271,7 @@ class HomeShell extends ConsumerWidget {
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.divider)),
+          border: Border(top: BorderSide(color: colors.divider, width: style.borderWidth)),
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
@@ -288,8 +304,9 @@ class _SideItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     final foreground = selected
-        ? colors.onDeep
+        ? (style.sticker ? colors.body : colors.onDeep)
         : colors.onDeep.withValues(alpha: 0.62);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -298,14 +315,19 @@ class _SideItem extends StatelessWidget {
         selected: selected,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(style.radiusMd),
           hoverColor: colors.onDeep.withValues(alpha: 0.07),
           child: AnimatedContainer(
             duration: kUiMotion,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
-              color: selected ? colors.onDeep.withValues(alpha: 0.12) : null,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              color: selected
+                  ? (style.sticker ? colors.tint : colors.onDeep.withValues(alpha: 0.12))
+                  : null,
+              borderRadius: BorderRadius.circular(style.radiusMd),
+              border: selected && style.sticker
+                  ? Border.all(color: colors.divider, width: style.borderWidth)
+                  : null,
             ),
             child: Row(
               children: [

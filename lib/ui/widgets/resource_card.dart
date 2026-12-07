@@ -51,6 +51,7 @@ class ResourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     final feeLine = feeLabelOf(item);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -70,6 +71,23 @@ class ResourceCard extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (style.sticker) ...[
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.tint,
+                              border: Border.all(color: colors.divider, width: style.borderWidth),
+                              borderRadius: BorderRadius.circular(style.radiusSm),
+                            ),
+                            child: Icon(
+                              Icons.sentiment_satisfied_alt_rounded,
+                              color: colors.body,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
                         Expanded(
                           child: Text(
                             item.title,

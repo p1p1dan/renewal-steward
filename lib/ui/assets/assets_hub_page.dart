@@ -215,7 +215,7 @@ class _HubGrid extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: colors.tint,
                                   borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
+                                    AppStyle.of(context).radiusMd,
                                   ),
                                 ),
                                 child: Icon(
@@ -251,7 +251,7 @@ class _HubGrid extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: colors.tint,
                                       borderRadius: BorderRadius.circular(
-                                        AppRadius.md,
+                                        AppStyle.of(context).radiusMd,
                                       ),
                                     ),
                                     child: Icon(

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../core/enums.dart';
 import '../core/fx.dart';
 import '../core/pin.dart';
+import '../theme/skins.dart';
 
 class AppSettings {
   const AppSettings({
@@ -15,6 +16,7 @@ class AppSettings {
     required this.demoEnabled,
     required this.notificationsEnabled,
     required this.reminderDays,
+    this.skin = AppSkin.editorial,
     this.syncBaseUrl = '',
     this.syncToken = '',
     this.syncEnabled = false,
@@ -28,6 +30,7 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
+  final AppSkin skin;
   final bool pinEnabled;
   final String? pinSalt;
   final String? pinHash;
@@ -76,6 +79,7 @@ class AppSettings {
     bool? demoEnabled,
     bool? notificationsEnabled,
     List<int>? reminderDays,
+    AppSkin? skin,
     String? syncBaseUrl,
     String? syncToken,
     bool? syncEnabled,
@@ -96,6 +100,7 @@ class AppSettings {
       demoEnabled: demoEnabled ?? this.demoEnabled,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       reminderDays: reminderDays ?? this.reminderDays,
+      skin: skin ?? this.skin,
       syncBaseUrl: syncBaseUrl ?? this.syncBaseUrl,
       syncToken: syncToken ?? this.syncToken,
       syncEnabled: syncEnabled ?? this.syncEnabled,
@@ -126,6 +131,7 @@ class SettingsStore {
   final SharedPreferences _prefs;
 
   static const _theme = 'theme_mode';
+  static const _skin = 'app_skin';
   static const _pinOn = 'pin_enabled';
   static const _pinSalt = 'pin_salt';
   static const _pinHash = 'pin_hash';
@@ -162,6 +168,7 @@ class SettingsStore {
     }
     return AppSettings(
       themeMode: theme,
+      skin: appSkinFromName(_prefs.getString(_skin)),
       pinEnabled: _prefs.getBool(_pinOn) ?? false,
       pinSalt: _prefs.getString(_pinSalt),
       pinHash: _prefs.getString(_pinHash),
@@ -190,6 +197,7 @@ class SettingsStore {
         ThemeMode.system => 'system',
       },
     );
+    await _prefs.setString(_skin, s.skin.name);
     await _prefs.setBool(_pinOn, s.pinEnabled);
     if (s.pinSalt == null) {
       await _prefs.remove(_pinSalt);

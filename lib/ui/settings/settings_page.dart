@@ -16,6 +16,7 @@ import '../../data/backup.dart';
 import '../../providers.dart';
 import '../widgets/confirm.dart';
 import '../widgets/section_header.dart';
+import 'skin_section.dart';
 import 'update_section.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -56,6 +57,7 @@ class SettingsPage extends ConsumerWidget {
                           .read(settingsProvider.notifier)
                           .setTheme(entry.$1),
                     ),
+                  const SkinSection(),
                 ],
               ),
             ),

@@ -1,0 +1,179 @@
+:root {
+  --chrome: 222 28% 10%;
+  --chrome-raised: 222 20% 16%;
+  --chrome-text: 210 20% 96%;
+  --chrome-muted: 215 12% 66%;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --ease-out: cubic-bezier(.2,.75,.25,1);
+}
+
+body[data-theme="editorial"] {
+  color-scheme: light;
+  --bg: 42 30% 95%;
+  --surface: 44 43% 98%;
+  --surface-raised: 45 50% 99%;
+  --surface-soft: 150 17% 91%;
+  --ink: 156 35% 13%;
+  --ink-soft: 155 18% 25%;
+  --muted: 150 7% 43%;
+  --line: 145 12% 82%;
+  --line-strong: 150 15% 67%;
+  --accent: 158 54% 26%;
+  --accent-strong: 158 55% 17%;
+  --accent-soft: 151 29% 87%;
+  --on-accent: 45 45% 96%;
+  --danger: 5 63% 46%;
+  --danger-soft: 8 57% 92%;
+  --warning: 33 88% 45%;
+  --warning-soft: 36 70% 90%;
+  --positive: 158 54% 29%;
+  --outside: 40 15% 88%;
+  --highlight: 43 72% 72%;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --shadow: 0 16px 50px hsl(156 30% 15% / .07);
+  --font-body: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Songti SC", "Noto Serif SC", "STSong", serif;
+  --font-data: "Avenir Next", "PingFang SC", sans-serif;
+}
+
+body[data-theme="console"] {
+  color-scheme: dark;
+  --bg: 222 31% 7%;
+  --surface: 220 26% 10%;
+  --surface-raised: 218 23% 13%;
+  --surface-soft: 217 22% 16%;
+  --ink: 180 20% 93%;
+  --ink-soft: 180 13% 79%;
+  --muted: 211 12% 57%;
+  --line: 214 20% 21%;
+  --line-strong: 202 25% 32%;
+  --accent: 167 82% 51%;
+  --accent-strong: 167 86% 62%;
+  --accent-soft: 170 42% 15%;
+  --on-accent: 222 40% 7%;
+  --danger: 7 88% 66%;
+  --danger-soft: 5 45% 17%;
+  --warning: 36 96% 61%;
+  --warning-soft: 35 45% 16%;
+  --positive: 167 82% 51%;
+  --outside: 224 32% 5%;
+  --highlight: 189 90% 58%;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow: 0 20px 60px hsl(222 50% 2% / .38);
+  --font-body: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-data: "JetBrains Mono", "SFMono-Regular", "Consolas", monospace;
+}
+
+body[data-theme="swiss"] {
+  color-scheme: light;
+  --bg: 60 5% 94%;
+  --surface: 60 8% 98%;
+  --surface-raised: 0 0% 100%;
+  --surface-soft: 60 4% 89%;
+  --ink: 240 8% 8%;
+  --ink-soft: 240 5% 23%;
+  --muted: 240 3% 42%;
+  --line: 240 5% 72%;
+  --line-strong: 240 7% 12%;
+  --accent: 228 91% 56%;
+  --accent-strong: 228 91% 45%;
+  --accent-soft: 228 85% 93%;
+  --on-accent: 0 0% 100%;
+  --danger: 4 82% 52%;
+  --danger-soft: 4 85% 93%;
+  --warning: 38 95% 45%;
+  --warning-soft: 40 90% 89%;
+  --positive: 228 91% 50%;
+  --outside: 60 3% 85%;
+  --highlight: 55 100% 55%;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --shadow: none;
+  --font-body: "Helvetica Neue", "Arial", "PingFang SC", sans-serif;
+  --font-display: "Helvetica Neue", "Arial", "PingFang SC", sans-serif;
+  --font-data: "Helvetica Neue", "Arial", sans-serif;
+}
+
+body[data-theme="glass"] {
+  color-scheme: light;
+  --bg: 231 52% 95%;
+  --surface: 240 55% 98%;
+  --surface-raised: 0 0% 100%;
+  --surface-soft: 244 48% 92%;
+  --ink: 244 35% 19%;
+  --ink-soft: 243 22% 32%;
+  --muted: 241 11% 48%;
+  --line: 241 32% 85%;
+  --line-strong: 241 30% 72%;
+  --accent: 250 74% 59%;
+  --accent-strong: 250 65% 48%;
+  --accent-soft: 250 70% 93%;
+  --on-accent: 0 0% 100%;
+  --danger: 348 74% 57%;
+  --danger-soft: 348 78% 94%;
+  --warning: 26 92% 56%;
+  --warning-soft: 28 88% 92%;
+  --positive: 170 62% 37%;
+  --outside: 232 32% 89%;
+  --highlight: 187 82% 65%;
+  --radius-sm: 14px;
+  --radius-md: 22px;
+  --radius-lg: 30px;
+  --radius-xl: 40px;
+  --shadow: 0 20px 60px hsl(245 40% 45% / .12);
+  --font-body: "Avenir Next Rounded", "Avenir Next", "PingFang SC", sans-serif;
+  --font-display: "Avenir Next Rounded", "Avenir Next", "PingFang SC", sans-serif;
+  --font-data: "Avenir Next", "PingFang SC", sans-serif;
+}
+
+body[data-theme="sticker"] {
+  color-scheme: light;
+  --bg: 45 55% 96%;
+  --surface: 45 65% 99%;
+  --surface-raised: 0 0% 100%;
+  --surface-soft: 46 80% 93%;
+  --ink: 24 26% 18%;
+  --ink-soft: 24 18% 28%;
+  --muted: 26 10% 40%;
+  --line: 28 27% 72%;
+  --line-strong: 24 26% 24%;
+  --accent: 104 52% 40%;
+  --accent-strong: 103 52% 30%;
+  --accent-soft: 103 65% 87%;
+  --on-accent: 45 70% 98%;
+  --danger: 7 72% 50%;
+  --danger-soft: 7 85% 91%;
+  --warning: 34 90% 40%;
+  --warning-soft: 45 95% 85%;
+  --positive: 105 54% 38%;
+  --outside: 42 35% 90%;
+  --highlight: 46 96% 72%;
+  --sticker-pink: 6 85% 82%;
+  --sticker-lilac: 263 82% 83%;
+  --sticker-mint: 132 55% 82%;
+  --sticker-peach: 24 90% 80%;
+  --radius-sm: 16px;
+  --radius-md: 22px;
+  --radius-lg: 30px;
+  --radius-xl: 38px;
+  --shadow: 5px 6px 0 hsl(24 26% 24% / .08);
+  --font-body: "Avenir Next Rounded", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Arial Rounded MT Bold", "Avenir Next Rounded", "PingFang SC", sans-serif;
+  --font-data: "Avenir Next Rounded", "Arial Rounded MT Bold", sans-serif;
+}

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../core/money.dart';
+import '../../theme/app_theme.dart';
 
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key, this.required = false});
@@ -102,7 +103,7 @@ class DatePickerField extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppStyle.of(context).radiusMd),
               onTap: () async {
                 final now = DateTime.now();
                 final picked = await showDatePicker(

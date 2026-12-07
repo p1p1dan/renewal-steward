@@ -189,7 +189,7 @@ class _DashboardBody extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: colors.tint,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  borderRadius: BorderRadius.circular(AppStyle.of(context).radiusLg),
                 ),
                 child: Row(
                   children: [
@@ -260,6 +260,7 @@ class _AttentionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
     final title = overdue > 0
         ? '$overdue 项已逾期'
         : (soon > 0 ? '$soon 项即将到期' : '近期无需处理');
@@ -275,8 +276,12 @@ class _AttentionCard extends StatelessWidget {
         Row(
           children: [
             Icon(
-              Icons.notifications_none_rounded,
-              color: colors.onDeep.withValues(alpha: 0.72),
+              style.sticker
+                  ? Icons.sentiment_satisfied_alt_rounded
+                  : Icons.notifications_none_rounded,
+              color: style.sticker
+                  ? colors.ink
+                  : colors.onDeep.withValues(alpha: 0.72),
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -467,7 +472,10 @@ class _InventoryGrid extends StatelessWidget {
                       height: 38,
                       decoration: BoxDecoration(
                         color: colors.tint,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderRadius: BorderRadius.circular(AppStyle.of(context).radiusMd),
+                        border: AppStyle.of(context).sticker
+                            ? Border.all(color: colors.divider, width: AppStyle.of(context).borderWidth)
+                            : null,
                       ),
                       child: Icon(item.icon, color: colors.ink, size: 21),
                     ),

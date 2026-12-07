@@ -8,6 +8,7 @@ import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../core/money.dart';
 import '../../providers.dart';
+import '../../theme/app_theme.dart';
 import '../../core/seats.dart';
 import '../forms/common_fields.dart';
 import '../forms/seat_emails_field.dart';
@@ -206,7 +207,7 @@ class _TeamWizardPageState extends ConsumerState<TeamWizardPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(
               children: [
-                LinearProgressIndicator(value: (_step + 1) / 5, minHeight: 6, borderRadius: BorderRadius.circular(8)),
+                LinearProgressIndicator(value: (_step + 1) / 5, minHeight: 6, borderRadius: BorderRadius.circular(AppStyle.of(context).radiusSm)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
