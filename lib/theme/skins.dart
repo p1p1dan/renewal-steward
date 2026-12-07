@@ -64,9 +64,9 @@ class AppStyle extends ThemeExtension<AppStyle> {
   static const fallback = AppStyle(
     skin: AppSkin.editorial,
     radiusSm: 10,
-    radiusMd: 14,
-    radiusLg: 20,
-    radiusXl: 28,
+    radiusMd: 16,
+    radiusLg: 24,
+    radiusXl: 32,
     borderWidth: 1,
     cardElevation: 0,
     shadowColor: Color(0x00000000),
@@ -163,17 +163,32 @@ class AppSkinSpec {
 
 const _sansFallback = <String>[
   'PingFang SC',
+  'Hiragino Sans GB',
   'Microsoft YaHei',
   'Noto Sans CJK SC',
   'Source Han Sans SC',
+  'WenQuanYi Micro Hei',
   'Roboto',
   'sans-serif',
 ];
 const _serifFallback = <String>[
   'Songti SC',
   'STSong',
+  'SimSun',
   'Noto Serif CJK SC',
   'serif',
+];
+const _groteskFallback = <String>[
+  'Helvetica Neue',
+  'Liberation Sans',
+  'Noto Sans',
+  'Roboto',
+  'PingFang SC',
+  'Hiragino Sans GB',
+  'Microsoft YaHei',
+  'Noto Sans CJK SC',
+  'Source Han Sans SC',
+  'sans-serif',
 ];
 
 const _consoleColors = AppColors(
@@ -296,9 +311,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       light: const AppStyle(
         skin: AppSkin.console,
         radiusSm: 6,
-        radiusMd: 8,
-        radiusLg: 10,
-        radiusXl: 14,
+        radiusMd: 10,
+        radiusLg: 14,
+        radiusXl: 18,
         borderWidth: 1,
         cardElevation: 0,
         shadowColor: Color(0x66000000),
@@ -310,9 +325,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       dark: const AppStyle(
         skin: AppSkin.console,
         radiusSm: 6,
-        radiusMd: 8,
-        radiusLg: 10,
-        radiusXl: 14,
+        radiusMd: 10,
+        radiusLg: 14,
+        radiusXl: 18,
         borderWidth: 1,
         cardElevation: 0,
         shadowColor: Color(0x66000000),
@@ -329,7 +344,7 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
         radiusMd: 0,
         radiusLg: 0,
         radiusXl: 0,
-        borderWidth: 1.4,
+        borderWidth: 2,
         cardElevation: 0,
         shadowColor: Color(0x00000000),
         sidebarAccent: Color(0xFF2450D6),
@@ -343,7 +358,7 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
         radiusMd: 0,
         radiusLg: 0,
         radiusXl: 0,
-        borderWidth: 1.4,
+        borderWidth: 2,
         cardElevation: 0,
         shadowColor: Color(0x00000000),
         sidebarAccent: Color(0xFF8FA7FF),
@@ -356,9 +371,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       light: const AppStyle(
         skin: AppSkin.glass,
         radiusSm: 14,
-        radiusMd: 18,
-        radiusLg: 24,
-        radiusXl: 32,
+        radiusMd: 22,
+        radiusLg: 30,
+        radiusXl: 40,
         borderWidth: 1,
         cardElevation: 1.5,
         shadowColor: Color(0x146D5CE7),
@@ -370,9 +385,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       dark: const AppStyle(
         skin: AppSkin.glass,
         radiusSm: 14,
-        radiusMd: 18,
-        radiusLg: 24,
-        radiusXl: 32,
+        radiusMd: 22,
+        radiusLg: 30,
+        radiusXl: 40,
         borderWidth: 1,
         cardElevation: 1.5,
         shadowColor: Color(0x66000000),
@@ -386,9 +401,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       light: const AppStyle(
         skin: AppSkin.sticker,
         radiusSm: 16,
-        radiusMd: 20,
-        radiusLg: 26,
-        radiusXl: 34,
+        radiusMd: 22,
+        radiusLg: 30,
+        radiusXl: 38,
         borderWidth: 2,
         cardElevation: 2.5,
         shadowColor: Color(0x244B3E35),
@@ -400,9 +415,9 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
       dark: const AppStyle(
         skin: AppSkin.sticker,
         radiusSm: 16,
-        radiusMd: 20,
-        radiusLg: 26,
-        radiusXl: 34,
+        radiusMd: 22,
+        radiusLg: 30,
+        radiusXl: 38,
         borderWidth: 2,
         cardElevation: 2.5,
         shadowColor: Color(0x66000000),
@@ -420,21 +435,44 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
     AppSkin.glass => (light: _glassLight, dark: _glassDark),
     AppSkin.sticker => (light: _stickerLight, dark: _stickerDark),
   };
+  // Avenir Next Rounded and Arial Rounded MT Bold are commercial and are not
+  // bundled. Nunito (OFL) is the rounded stand-in. Editorial display is the
+  // bundled Noto Serif SC face from the prototype stack. Console uses Inter.
+  // Swiss stays on Arial, which Windows provides, with a grotesque fallback.
   final font = switch (skin) {
-    AppSkin.editorial => 'Noto Sans SC',
-    AppSkin.console => 'Noto Sans SC',
-    AppSkin.swiss => 'Arial',
-    AppSkin.glass => 'Avenir Next Rounded',
-    AppSkin.sticker => 'Arial Rounded MT Bold',
+    AppSkin.editorial => (
+      body: 'Noto Sans SC',
+      display: 'Noto Serif SC',
+      bodyFallback: _sansFallback,
+      displayFallback: _serifFallback,
+    ),
+    AppSkin.console => (
+      body: 'Inter',
+      display: 'Inter',
+      bodyFallback: _sansFallback,
+      displayFallback: _sansFallback,
+    ),
+    AppSkin.swiss => (
+      body: 'Arial',
+      display: 'Arial',
+      bodyFallback: _groteskFallback,
+      displayFallback: _groteskFallback,
+    ),
+    AppSkin.glass || AppSkin.sticker => (
+      body: 'Nunito',
+      display: 'Nunito',
+      bodyFallback: _sansFallback,
+      displayFallback: _sansFallback,
+    ),
   };
   return AppSkinSpec(
     lightColors: colors.light,
     darkColors: colors.dark,
     lightStyle: style.light,
     darkStyle: style.dark,
-    fontFamily: font,
-    displayFontFamily: skin == AppSkin.editorial ? 'Noto Serif SC' : font,
-    fontFamilyFallback: _sansFallback,
-    displayFontFamilyFallback: skin == AppSkin.editorial ? _serifFallback : _sansFallback,
+    fontFamily: font.body,
+    displayFontFamily: font.display,
+    fontFamilyFallback: font.bodyFallback,
+    displayFontFamilyFallback: font.displayFallback,
   );
 }

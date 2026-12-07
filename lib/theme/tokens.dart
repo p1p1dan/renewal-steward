@@ -132,11 +132,12 @@ abstract final class AppSpacing {
   static const double xxl = 32;
 }
 
+/// Editorial radii from the design prototype. Prefer [AppStyle] so other skins apply.
 abstract final class AppRadius {
   static const double sm = 10;
-  static const double md = 14;
-  static const double lg = 20;
-  static const double xl = 28;
+  static const double md = 16;
+  static const double lg = 24;
+  static const double xl = 32;
 }
 
 const double kContentMaxWidth = 1280;
