@@ -53,7 +53,8 @@ class ResourceCard extends StatelessWidget {
     final colors = AppColors.of(context);
     final style = AppStyle.of(context);
     final feeLine = feeLabelOf(item);
-    return Card(
+    final card = Card(
+      elevation: style.sticker ? 0 : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: item.onTap,
@@ -149,6 +150,16 @@ class ResourceCard extends StatelessWidget {
         ),
       ),
     );
+    if (!style.sticker) return card;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(style.radiusLg),
+        boxShadow: [
+          BoxShadow(color: colors.signal.withValues(alpha: 0.72), offset: const Offset(4, 5)),
+        ],
+      ),
+      child: card,
+    );
   }
 }
 
@@ -231,6 +242,11 @@ class SummaryCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.padding = const EdgeInsets.all(20),
+    this.gradient,
+    this.radius,
+    this.shadows,
+    this.borderColor,
+    this.topAccent,
   });
 
   final Widget child;
@@ -238,14 +254,38 @@ class SummaryCard extends StatelessWidget {
   final Color? color;
   final EdgeInsetsGeometry padding;
 
+  final Gradient? gradient;
+  final BorderRadius? radius;
+  final List<BoxShadow>? shadows;
+  final Color? borderColor;
+  final Color? topAccent;
+
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: color,
-      clipBehavior: Clip.antiAlias,
+    final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
+    final radius = this.radius ?? BorderRadius.circular(style.radiusLg);
+    return Material(
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        child: Padding(padding: padding, child: child),
+        borderRadius: radius,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: gradient == null ? (color ?? colors.surfaceRaised) : null,
+            gradient: gradient,
+            borderRadius: radius,
+            border: Border.all(color: borderColor ?? colors.divider, width: style.borderWidth),
+            boxShadow: shadows,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (topAccent != null) Container(height: 3, color: topAccent),
+              Padding(padding: padding, child: child),
+            ],
+          ),
+        ),
       ),
     );
   }

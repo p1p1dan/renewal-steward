@@ -98,7 +98,10 @@ ThemeData buildTheme(
     colorScheme: scheme,
     brightness: effectiveBrightness,
     visualDensity: style.compact ? VisualDensity.compact : VisualDensity.standard,
-    scaffoldBackgroundColor: colors.paper,
+    // Console, glass, and sticker paint a pattern behind transparent page scaffolds.
+    scaffoldBackgroundColor: skin == AppSkin.console || skin == AppSkin.glass || skin == AppSkin.sticker
+        ? const Color(0x00000000)
+        : colors.paper,
     fontFamily: spec.fontFamily,
     fontFamilyFallback: spec.fontFamilyFallback,
     shadowColor: style.shadowColor,
@@ -159,7 +162,15 @@ ThemeData buildTheme(
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
           fontSize: 12,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          fontFamily: spec.fontFamily,
+          fontFamilyFallback: spec.fontFamilyFallback,
+          // Editorial keeps the quieter w600 label. Swiss and sticker are heavier.
+          fontWeight: selected
+              ? switch (skin) {
+                  AppSkin.swiss || AppSkin.sticker => FontWeight.w700,
+                  _ => FontWeight.w600,
+                }
+              : FontWeight.w500,
           color: selected ? colors.ink : colors.muted,
         );
       }),

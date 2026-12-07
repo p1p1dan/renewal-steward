@@ -72,20 +72,34 @@ class _DashboardBody extends StatelessWidget {
       fx: fx,
     );
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
+    final attentionChrome = _attentionChrome(colors, style);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kMediumBreakpoint;
         final twoColumn = constraints.maxWidth >= 700;
         final attention = SummaryCard(
-          color: colors.deep,
+          color: attentionChrome.fill,
+          gradient: attentionChrome.gradient,
+          radius: attentionChrome.radius,
+          shadows: attentionChrome.shadows,
+          borderColor: attentionChrome.border,
           onTap: () => context.push('/todos'),
           padding: const EdgeInsets.all(24),
-          child: _AttentionCard(overdue: overdue, soon: soon),
+          child: _AttentionCard(overdue: overdue, soon: soon, chrome: attentionChrome),
         );
         final kpi = SummaryCard(
           onTap: () => context.go('/ledger'),
           padding: const EdgeInsets.all(24),
+          topAccent: style.skin == AppSkin.editorial ? colors.ink : null,
+          shadows: switch (style.skin) {
+            AppSkin.sticker => const [BoxShadow(color: Color(0xFFD7C4F5), offset: Offset(5, 6))],
+            AppSkin.glass => [
+              BoxShadow(color: colors.ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 12)),
+            ],
+            _ => null,
+          },
           child: _MonthKpi(
             display: display,
             expense: totals.expense,
@@ -251,19 +265,96 @@ class _DashboardBody extends StatelessWidget {
   }
 }
 
+class _AttentionChrome {
+  const _AttentionChrome({
+    required this.foreground,
+    required this.emphasis,
+    this.fill,
+    this.gradient,
+    this.radius,
+    this.shadows,
+    this.border,
+  });
+
+  final Color foreground;
+  final Color emphasis;
+  final Color? fill;
+  final Gradient? gradient;
+  final BorderRadius? radius;
+  final List<BoxShadow>? shadows;
+  final Color? border;
+}
+
+_AttentionChrome _attentionChrome(AppColors colors, AppStyle style) {
+  final radius = BorderRadius.circular(style.radiusLg);
+  return switch (style.skin) {
+    AppSkin.editorial => _AttentionChrome(
+      fill: colors.deep,
+      radius: BorderRadius.only(
+        topLeft: Radius.circular(style.radiusMd),
+        topRight: const Radius.circular(70),
+        bottomLeft: Radius.circular(style.radiusMd),
+        bottomRight: Radius.circular(style.radiusMd),
+      ),
+      border: colors.deep,
+      foreground: colors.onDeep,
+      emphasis: const Color(0xFFE6C56E),
+    ),
+    AppSkin.console => _AttentionChrome(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [colors.tint, colors.surfaceRaised],
+      ),
+      radius: radius,
+      border: colors.ink.withValues(alpha: 0.45),
+      foreground: colors.body,
+      emphasis: colors.overdue,
+    ),
+    AppSkin.swiss => _AttentionChrome(
+      fill: colors.deep,
+      radius: BorderRadius.zero,
+      border: colors.divider,
+      foreground: colors.onDeep,
+      emphasis: colors.signal,
+    ),
+    AppSkin.glass => _AttentionChrome(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF6D5CE7), Color(0xFF5B7CFA)],
+      ),
+      radius: radius,
+      border: const Color(0x73FFFFFF),
+      shadows: const [BoxShadow(color: Color(0x476D5CE7), blurRadius: 28, offset: Offset(0, 16))],
+      foreground: const Color(0xFFFFFFFF),
+      emphasis: const Color(0xFFFFFFFF),
+    ),
+    AppSkin.sticker => _AttentionChrome(
+      fill: colors.surfaceRaised,
+      radius: radius,
+      border: colors.divider,
+      shadows: [BoxShadow(color: colors.signal.withValues(alpha: 0.72), offset: const Offset(5, 6))],
+      foreground: colors.body,
+      emphasis: colors.overdue,
+    ),
+  };
+}
+
 class _AttentionCard extends StatelessWidget {
-  const _AttentionCard({required this.overdue, required this.soon});
+  const _AttentionCard({required this.overdue, required this.soon, required this.chrome});
 
   final int overdue;
   final int soon;
+  final _AttentionChrome chrome;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final style = AppStyle.of(context);
-    final title = overdue > 0
-        ? '$overdue 项已逾期'
-        : (soon > 0 ? '$soon 项即将到期' : '近期无需处理');
+    final count = overdue > 0 ? overdue : (soon > 0 ? soon : null);
+    final titleRest = overdue > 0
+        ? ' 项已逾期'
+        : (soon > 0 ? ' 项即将到期' : '近期无需处理');
     final subtitle = overdue > 0 && soon > 0
         ? '$soon 项将在 14 天内到期'
         : (overdue > 0
@@ -279,30 +370,36 @@ class _AttentionCard extends StatelessWidget {
               style.sticker
                   ? Icons.sentiment_satisfied_alt_rounded
                   : Icons.notifications_none_rounded,
-              color: style.sticker
-                  ? colors.ink
-                  : colors.onDeep.withValues(alpha: 0.72),
+              color: chrome.foreground.withValues(alpha: 0.78),
               size: 20,
             ),
             const SizedBox(width: 8),
             Text(
               '需要留意',
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: colors.onDeep.withValues(alpha: 0.72)),
+                  ?.copyWith(color: chrome.foreground.withValues(alpha: 0.78)),
             ),
           ],
         ),
         const SizedBox(height: 22),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(color: colors.onDeep),
+        Text.rich(
+          TextSpan(
+            children: [
+              if (count != null)
+                TextSpan(
+                  text: '$count',
+                  style: TextStyle(color: chrome.emphasis),
+                ),
+              TextSpan(text: titleRest),
+            ],
+          ),
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: chrome.foreground),
         ),
         const SizedBox(height: 8),
         Text(
           subtitle,
           style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: colors.onDeep.withValues(alpha: 0.66)),
+              ?.copyWith(color: chrome.foreground.withValues(alpha: 0.66)),
         ),
         const SizedBox(height: 22),
         Row(
@@ -310,10 +407,10 @@ class _AttentionCard extends StatelessWidget {
             Text(
               '查看全部待办',
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: colors.onDeep),
+                  ?.copyWith(color: chrome.foreground),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.arrow_forward_rounded, color: colors.onDeep, size: 18),
+            Icon(Icons.arrow_forward_rounded, color: chrome.foreground, size: 18),
           ],
         ),
       ],
@@ -450,50 +547,62 @@ class _InventoryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
+    const stickerShadow = <Color>[Color(0xFFB7E3C4), Color(0xFFD7C4F5), Color(0xFFF5A9A2)];
+    final gap = style.skin == AppSkin.swiss ? 0.0 : 12.0;
     return GridView.count(
       crossAxisCount: wide ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: wide ? 2.7 : 1.65,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      mainAxisSpacing: gap,
+      crossAxisSpacing: gap,
       children: [
-        for (final item in items)
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => context.push(item.path),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: colors.tint,
-                        borderRadius: BorderRadius.circular(AppStyle.of(context).radiusMd),
-                        border: AppStyle.of(context).sticker
-                            ? Border.all(color: colors.divider, width: AppStyle.of(context).borderWidth)
-                            : null,
+        for (var i = 0; i < items.length; i++)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(style.radiusLg),
+              boxShadow: style.sticker
+                  ? [BoxShadow(color: stickerShadow[i % stickerShadow.length], offset: const Offset(3, 4))]
+                  : null,
+            ),
+            child: Card(
+              elevation: style.sticker ? 0 : null,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.push(items[i].path),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: colors.tint,
+                          borderRadius: BorderRadius.circular(style.radiusMd),
+                          border: style.sticker
+                              ? Border.all(color: colors.divider, width: style.borderWidth)
+                              : null,
+                        ),
+                        child: Icon(items[i].icon, color: colors.ink, size: 21),
                       ),
-                      child: Icon(item.icon, color: colors.ink, size: 21),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        style: Theme.of(context).textTheme.labelLarge,
-                        overflow: TextOverflow.ellipsis,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          items[i].label,
+                          style: Theme.of(context).textTheme.labelLarge,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${item.count}',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontFeatures: kTabularFigures),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        '${items[i].count}',
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontFeatures: kTabularFigures),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
