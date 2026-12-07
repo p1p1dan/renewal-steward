@@ -191,13 +191,15 @@ class _HubGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kMediumBreakpoint;
+        final style = AppStyle.of(context);
+        final iconBox = wide ? 38.0 : 28.0;
         return GridView.count(
           crossAxisCount: wide ? 3 : 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: wide ? 2.7 : 1.65,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
+          childAspectRatio: wide ? 2.7 : 2.85,
+          mainAxisSpacing: wide ? 12 : 8,
+          crossAxisSpacing: wide ? 12 : 8,
           children: [
             for (final item in items)
               Card(
@@ -205,82 +207,48 @@ class _HubGrid extends StatelessWidget {
                 child: InkWell(
                   onTap: () => context.push(item.path),
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: wide
-                        ? Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: colors.tint,
-                                  borderRadius: BorderRadius.circular(
-                                    AppStyle.of(context).radiusMd,
-                                  ),
-                                ),
-                                child: Icon(
-                                  item.icon,
-                                  color: colors.ink,
-                                  size: 21,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${item.count}',
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(fontFeatures: kTabularFigures),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: colors.tint,
-                                      borderRadius: BorderRadius.circular(
-                                        AppStyle.of(context).radiusMd,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      item.icon,
-                                      color: colors.ink,
-                                      size: 21,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    '${item.count}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge
-                                        ?.copyWith(
-                                          fontFeatures: kTabularFigures,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                item.title,
-                                style: Theme.of(context).textTheme.labelLarge,
-                                maxLines: 1,
-                                softWrap: false,
-                              ),
-                            ],
+                    padding: EdgeInsets.symmetric(
+                      horizontal: wide ? 14 : 10,
+                      vertical: wide ? 12 : 0,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: iconBox,
+                          height: iconBox,
+                          decoration: BoxDecoration(
+                            color: colors.tint,
+                            borderRadius: BorderRadius.circular(
+                              wide ? style.radiusMd : style.radiusSm,
+                            ),
+                            border: !wide && style.sticker
+                                ? Border.all(color: colors.divider, width: style.borderWidth)
+                                : null,
                           ),
+                          child: Icon(
+                            item.icon,
+                            color: colors.ink,
+                            size: wide ? 21 : 16,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.labelLarge,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${item.count}',
+                          style: (wide
+                                  ? Theme.of(context).textTheme.titleLarge
+                                  : Theme.of(context).textTheme.titleMedium)
+                              ?.copyWith(fontFeatures: kTabularFigures),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

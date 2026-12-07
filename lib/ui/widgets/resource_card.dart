@@ -52,6 +52,7 @@ class ResourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final style = AppStyle.of(context);
+    final phone = MediaQuery.sizeOf(context).width < kMediumBreakpoint;
     final feeLine = feeLabelOf(item);
     final card = Card(
       elevation: style.sticker ? 0 : null,
@@ -62,9 +63,12 @@ class ResourceCard extends StatelessWidget {
           builder: (context, constraints) {
             final bounded = constraints.maxHeight.isFinite;
             return ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 142),
+              constraints: BoxConstraints(minHeight: phone ? 0 : (bounded ? 0 : 104)),
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: EdgeInsets.symmetric(
+                  horizontal: phone ? 12 : 16,
+                  vertical: phone ? 8 : 12,
+                ),
                 child: Column(
                   mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,8 +78,8 @@ class ResourceCard extends StatelessWidget {
                       children: [
                         if (style.sticker) ...[
                           Container(
-                            width: 40,
-                            height: 40,
+                            width: phone ? 28 : 40,
+                            height: phone ? 28 : 40,
                             decoration: BoxDecoration(
                               color: colors.tint,
                               border: Border.all(color: colors.divider, width: style.borderWidth),
@@ -84,16 +88,18 @@ class ResourceCard extends StatelessWidget {
                             child: Icon(
                               Icons.sentiment_satisfied_alt_rounded,
                               color: colors.body,
-                              size: 24,
+                              size: phone ? 16 : 24,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: phone ? 8 : 12),
                         ],
                         Expanded(
                           child: Text(
                             item.title,
-                            style: Theme.of(context).textTheme.titleMedium,
-                            maxLines: 2,
+                            style: phone
+                                ? Theme.of(context).textTheme.titleSmall
+                                : Theme.of(context).textTheme.titleMedium,
+                            maxLines: phone ? 1 : 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -101,22 +107,22 @@ class ResourceCard extends StatelessWidget {
                         Icon(
                           Icons.chevron_right_rounded,
                           color: colors.muted,
-                          size: 20,
+                          size: phone ? 18 : 20,
                         ),
                       ],
                     ),
                     if (item.subtitle != null &&
                         item.subtitle!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 2),
                       Text(
                         item.subtitle!.trim(),
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: colors.muted),
-                        maxLines: 2,
+                        maxLines: phone ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (bounded) const Spacer() else const SizedBox(height: 20),
+                    if (bounded) const Spacer() else SizedBox(height: phone ? 6 : 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -187,7 +193,8 @@ class AdaptiveResourceCollection extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 14.0;
+        final phone = MediaQuery.sizeOf(context).width < kMediumBreakpoint;
+        final gap = phone ? 8.0 : 14.0;
         final width = constraints.maxWidth;
         final columns = columnsFor(width);
         if (shrinkWrap) {
@@ -214,7 +221,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
             padding: padding,
             physics: physics,
             itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => SizedBox(height: gap),
             itemBuilder: (context, i) => ResourceCard(item: items[i]),
           );
         }
@@ -225,7 +232,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            childAspectRatio: 1.75,
+            childAspectRatio: phone ? 2.4 : 1.75,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) => ResourceCard(item: items[i]),
