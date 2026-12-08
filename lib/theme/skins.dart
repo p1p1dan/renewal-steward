@@ -161,13 +161,17 @@ class AppSkinSpec {
       brightness == Brightness.dark ? darkStyle : lightStyle;
 }
 
-const _sansFallback = <String>[
+const _cjkFallback = <String>[
+  'Noto Sans SC',
   'PingFang SC',
   'Hiragino Sans GB',
   'Microsoft YaHei',
   'Noto Sans CJK SC',
   'Source Han Sans SC',
   'WenQuanYi Micro Hei',
+];
+const _sansFallback = <String>[
+  ..._cjkFallback,
   'Roboto',
   'sans-serif',
 ];
@@ -179,15 +183,12 @@ const _serifFallback = <String>[
   'serif',
 ];
 const _groteskFallback = <String>[
+  // CJK before the Latin substitutes. Arial and Liberation Sans have no
+  // Simplified Chinese, and a later Latin face can claim 本/水 with a blank box.
+  ..._cjkFallback,
   'Helvetica Neue',
   'Liberation Sans',
-  'Noto Sans',
   'Roboto',
-  'PingFang SC',
-  'Hiragino Sans GB',
-  'Microsoft YaHei',
-  'Noto Sans CJK SC',
-  'Source Han Sans SC',
   'sans-serif',
 ];
 
@@ -437,8 +438,8 @@ AppSkinSpec appSkinSpec(AppSkin skin) {
   };
   // Avenir Next Rounded and Arial Rounded MT Bold are commercial and are not
   // bundled. Nunito (OFL) is the rounded stand-in. Editorial display is the
-  // bundled Noto Serif SC face from the prototype stack. Console uses Inter.
-  // Swiss stays on Arial, which Windows provides, with a grotesque fallback.
+  // bundled Noto Serif SC face. Console uses Inter. Swiss Latin stays on
+  // Arial; missing glyphs, including CJK, use the bundled Noto Sans SC.
   final font = switch (skin) {
     AppSkin.editorial => (
       body: 'Noto Sans SC',

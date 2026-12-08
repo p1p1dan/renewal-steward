@@ -86,11 +86,15 @@ flutter:
   assets:
     - assets/icon/app_icon.png
 
-  # OFL faces for skins whose prototype fonts are not available on Windows
-  # or Android. Licenses: assets/fonts/OFL-*.txt
-  # Editorial body stays on Noto Sans SC plus system CJK fallbacks.
-  # Swiss uses Arial, which ships with Windows, and falls back to a grotesque.
+  # OFL faces. Licenses: assets/fonts/OFL-*.txt
+  # Noto Sans SC is the shared Simplified Chinese fallback (Swiss Latin is Arial).
   fonts:
+    - family: Noto Sans SC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansSC-Bold.ttf
+          weight: 700
     - family: Noto Serif SC
       fonts:
         - asset: assets/fonts/NotoSerifSC-SemiBold.ttf

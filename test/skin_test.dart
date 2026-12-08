@@ -29,6 +29,16 @@ void main() {
     }
   });
 
+  test('swiss uses bundled Noto Sans SC before latin substitutes', () {
+    final spec = appSkinSpec(AppSkin.swiss);
+    expect(spec.fontFamilyFallback.first, 'Noto Sans SC');
+    expect(spec.displayFontFamilyFallback.first, 'Noto Sans SC');
+    expect(
+      spec.fontFamilyFallback.indexOf('Noto Sans SC'),
+      lessThan(spec.fontFamilyFallback.indexOf('Liberation Sans')),
+    );
+  });
+
   test('settings store persists skin and falls back safely', () async {
     SharedPreferences.setMockInitialValues({'app_skin': 'unknown'});
     final prefs = await SharedPreferences.getInstance();
