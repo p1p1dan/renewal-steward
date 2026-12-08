@@ -94,7 +94,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('我管理的团队'), findsOneWidget);
+    expect(find.text('我的团队'), findsOneWidget);
     expect(find.text('续费管家'), findsOneWidget);
     expect(find.text('总览'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -124,7 +124,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('我管理的团队'), findsOneWidget);
+    expect(find.text('我的团队'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('总览'));
     await tester.pumpAndSettle();

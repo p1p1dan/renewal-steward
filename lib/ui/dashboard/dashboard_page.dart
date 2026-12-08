@@ -168,10 +168,16 @@ class _DashboardBody extends StatelessWidget {
               wide: wide,
               items: [
                 _Inv(
-                  '团队',
+                  '我的团队',
                   data.managedTeams.length,
                   '/teams',
                   Icons.groups_outlined,
+                ),
+                _Inv(
+                  '我的子号',
+                  data.joinedSeats.length,
+                  '/joined',
+                  Icons.person_outline,
                 ),
                 _Inv(
                   '服务器',

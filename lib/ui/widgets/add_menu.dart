@@ -26,9 +26,9 @@ class _AddMenuContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = const [
-      ('添加管理员账户', '/teams/new', Icons.groups_outlined),
+      ('添加团队', '/teams/new', Icons.groups_outlined),
       ('添加席位邮箱', '/seats/new', Icons.alternate_email_rounded),
-      ('添加我加入的席位', '/joined/new', Icons.person_add_alt_outlined),
+      ('添加子号', '/joined/new', Icons.person_add_alt_outlined),
       ('添加服务器', '/servers/new', Icons.dns_outlined),
       ('添加域名', '/domains/new', Icons.language_outlined),
       ('添加静态 IP', '/ips/new', Icons.router_outlined),

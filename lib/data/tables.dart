@@ -177,9 +177,9 @@ class ClaudeTeams extends Table {
       text().withDefault(const Constant('monthly'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get status => text().withDefault(const Constant('active'))();
-  /// 我加入的席位：管理员账户不在本应用管理。
+  /// 我的子号：以成员身份加入、管理员不在本应用管理。
   BoolColumn get isJoinedSeat => boolean().withDefault(const Constant(false))();
-  /// 工作区名称；加入的席位用这个辨识，管理员账户可留空。
+  /// 工作区名称；子号用这个辨识加入的团队，管理员账户可留空。
   TextColumn get workspaceName => text().withDefault(const Constant(''))();
   IntColumn get premiumSeatCount => integer().withDefault(const Constant(0))();
   IntColumn get standardSeatCount => integer().withDefault(const Constant(0))();

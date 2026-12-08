@@ -173,7 +173,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
   const AdaptiveResourceCollection({
     super.key,
     required this.items,
-    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
     this.shrinkWrap = false,
     this.physics,
   });

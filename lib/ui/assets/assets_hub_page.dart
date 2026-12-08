@@ -5,12 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../core/fx.dart';
-import '../../core/seats.dart';
 import '../../data/repository.dart';
 import '../../providers.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/add_menu.dart';
-import '../widgets/empty_state.dart';
 import '../widgets/placeholders.dart';
 import '../widgets/resource_card.dart';
 import '../widgets/resource_tile.dart';
@@ -58,14 +56,14 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
     final hits = q.isEmpty ? const <_Hit>[] : _searchAll(data, q);
     final wide = MediaQuery.sizeOf(context).width >= kMediumBreakpoint;
     return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 28 : 16, 12, wide ? 28 : 16, 40),
+      padding: EdgeInsets.fromLTRB(wide ? 24 : 12, 12, wide ? 24 : 12, 32),
       children: [
         SearchBox(
           controller: _search,
-          hint: '搜索管理员账户、席位、服务器、域名…',
+          hint: '搜索管理员、子号、服务器、域名…',
           onChanged: (v) => setState(() => _query = v),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         if (q.isNotEmpty) ...[
           SectionHeader('搜索结果', trailing: Text('${hits.length} 条')),
           if (hits.isEmpty)
@@ -89,57 +87,17 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
               ],
             ),
         ] else ...[
-          SectionHeader(
-            '我管理的团队',
-            trailing: TextButton(
-              onPressed: () => context.push('/teams'),
-              child: const Text('查看全部'),
-            ),
+          SectionHeader('Claude Team'),
+          const SizedBox(height: 4),
+          _TeamEntries(
+            teamCount: data.managedTeams.length,
+            joinedCount: data.joinedSeats.length,
           ),
-          if (data.managedTeams.isEmpty)
-            EmptyState(
-              icon: Icons.groups_outlined,
-              title: '还没有管理员账户。有收据的账户可以在这里添加',
-              message: '',
-              actionLabel: '添加管理员账户',
-              onAction: () => context.push('/teams/new'),
-            )
-          else
-            AdaptiveResourceCollection(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              items: [
-                for (final e in data.managedTeams.take(5))
-                  ResourceCardData(
-                    title: e.account,
-                    subtitle: organizationSeatSummary(
-                      seatCount: e.seatCount,
-                      premiumSeatCount: e.premiumSeatCount,
-                      standardSeatCount: e.standardSeatCount,
-                    ),
-                    expiry: resolvedExpiry(
-                      expiryDate: e.expiryDate,
-                      openedOn: e.openedOn,
-                      billingCycle: e.billingCycle,
-                    ),
-                    fee: e.fee,
-                    currency: MoneyCurrency.fromCode(e.currency),
-                    display: display,
-                    fx: fx,
-                    onTap: () => context.push('/teams/${e.id}'),
-                  ),
-              ],
-            ),
           const SizedBox(height: 16),
+          SectionHeader('其他资源'),
+          const SizedBox(height: 4),
           _HubGrid(
             items: [
-              _HubLink(
-                '我加入的席位',
-                data.joinedSeats.length,
-                '/joined',
-                Icons.person_outline,
-              ),
               _HubLink(
                 '服务器',
                 data.servers.length,
@@ -169,6 +127,118 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _TeamEntries extends StatelessWidget {
+  const _TeamEntries({required this.teamCount, required this.joinedCount});
+  final int teamCount;
+  final int joinedCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sideBySide = constraints.maxWidth >= 420;
+        final team = _EntryCard(
+          title: '我的团队',
+          subtitle: '你管理的管理员账户',
+          count: teamCount,
+          icon: Icons.groups_outlined,
+          onTap: () => context.push('/teams'),
+        );
+        final joined = _EntryCard(
+          title: '我的子号',
+          subtitle: '以成员加入的席位',
+          count: joinedCount,
+          icon: Icons.person_outline,
+          onTap: () => context.push('/joined'),
+        );
+        if (sideBySide) {
+          return Row(
+            children: [
+              Expanded(child: team),
+              const SizedBox(width: 8),
+              Expanded(child: joined),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            team,
+            const SizedBox(height: 8),
+            joined,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final int count;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final style = AppStyle.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.tint,
+                  borderRadius: BorderRadius.circular(style.radiusMd),
+                ),
+                child: Icon(icon, color: colors.ink, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$count',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontFeatures: kTabularFigures),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.muted, size: 18),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -276,7 +346,7 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
       out.add(
         _Hit(
           e.account,
-          '团队',
+          '我的团队',
           resolvedExpiry(
             expiryDate: e.expiryDate,
             openedOn: e.openedOn,
@@ -288,12 +358,11 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
     }
   }
   for (final e in data.joinedSeats) {
-    final name = e.workspaceName.trim().isEmpty ? e.account : e.workspaceName;
     if (hit([e.account, e.workspaceName, e.notes])) {
       out.add(
         _Hit(
-          name,
-          '加入的席位',
+          e.account,
+          e.workspaceName.trim().isEmpty ? '我的子号' : '我的子号 · ${e.workspaceName.trim()}',
           resolvedExpiry(
             expiryDate: e.expiryDate,
             openedOn: e.openedOn,

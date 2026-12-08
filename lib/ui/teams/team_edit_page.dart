@@ -133,7 +133,7 @@ class _TeamEditPageState extends ConsumerState<TeamEditPage> {
     if (!_ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final snap = ref.watch(snapshotProvider).asData?.value;
     return Scaffold(
-      appBar: AppBar(title: Text(_isNew ? '添加管理员账户' : '编辑管理员账户')),
+      appBar: AppBar(title: Text(_isNew ? '添加团队' : '编辑团队')),
       body: Form(key: _form, child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
         const FieldLabel('管理员账户', required: true),
         AppTextField(controller: _account, hint: 'team@example.com', validator: requiredText, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email]),

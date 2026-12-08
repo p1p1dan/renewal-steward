@@ -20,6 +20,24 @@ void main() {
       expect(normalizeSeatEmails(3, ['a@x.com', '', 'c@x.com']), ['a@x.com', '', 'c@x.com']);
       expect(normalizeSeatEmails(3, ['a@x.com', '', '']), ['a@x.com']);
       expect(filledSeatCount(['a', '', 'b']), 2);
+      expect(
+        seatUsageLine(
+          seatCount: 4,
+          premiumSeatCount: 0,
+          standardSeatCount: 0,
+          seatEmails: ['a', '', 'b'],
+        ),
+        '席位 2/4',
+      );
+      expect(
+        seatUsageLine(
+          seatCount: 9,
+          premiumSeatCount: 3,
+          standardSeatCount: 6,
+          seatEmails: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+        ),
+        '席位 8/9 · 3 个高级席，6 个标准席',
+      );
     });
 
     test('增加席位补空，减少时能判断是否丢掉已填邮箱', () {
