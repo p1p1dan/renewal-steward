@@ -192,14 +192,14 @@ class _HubGrid extends StatelessWidget {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kMediumBreakpoint;
         final style = AppStyle.of(context);
-        final iconBox = wide ? 38.0 : 28.0;
+        final iconBox = wide ? 32.0 : 28.0;
         return GridView.count(
           crossAxisCount: wide ? 3 : 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: wide ? 2.7 : 2.85,
-          mainAxisSpacing: wide ? 12 : 8,
-          crossAxisSpacing: wide ? 12 : 8,
+          childAspectRatio: wide ? 4.0 : 2.85,
+          mainAxisSpacing: wide ? 10 : 8,
+          crossAxisSpacing: wide ? 10 : 8,
           children: [
             for (final item in items)
               Card(
@@ -209,7 +209,7 @@ class _HubGrid extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: wide ? 14 : 10,
-                      vertical: wide ? 12 : 0,
+                      vertical: wide ? 8 : 0,
                     ),
                     child: Row(
                       children: [
@@ -228,7 +228,7 @@ class _HubGrid extends StatelessWidget {
                           child: Icon(
                             item.icon,
                             color: colors.ink,
-                            size: wide ? 21 : 16,
+                            size: wide ? 18 : 16,
                           ),
                         ),
                         const SizedBox(width: 8),

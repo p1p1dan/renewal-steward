@@ -96,7 +96,7 @@ class _DashboardBody extends StatelessWidget {
           onTap: () => context.push('/todos'),
           padding: phone
               ? const EdgeInsets.fromLTRB(14, 12, 14, 12)
-              : const EdgeInsets.all(24),
+              : const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: _AttentionCard(
             overdue: overdue,
             soon: soon,
@@ -108,7 +108,7 @@ class _DashboardBody extends StatelessWidget {
           onTap: () => context.go('/ledger'),
           padding: phone
               ? const EdgeInsets.fromLTRB(14, 12, 14, 10)
-              : const EdgeInsets.all(24),
+              : const EdgeInsets.fromLTRB(16, 14, 16, 12),
           topAccent: style.skin == AppSkin.editorial ? colors.ink : null,
           shadows: switch (style.skin) {
             AppSkin.sticker => const [BoxShadow(color: Color(0xFFD7C4F5), offset: Offset(5, 6))],
@@ -123,7 +123,7 @@ class _DashboardBody extends StatelessWidget {
             income: totals.income,
             balance: totals.profit,
             estimateCount: summary.estimateCount,
-            dense: phone,
+            tight: phone,
           ),
         );
 
@@ -144,7 +144,7 @@ class _DashboardBody extends StatelessWidget {
                       : Theme.of(context).textTheme.bodyMedium)
                   ?.copyWith(color: colors.muted),
             ),
-            SizedBox(height: phone ? 12 : 24),
+            SizedBox(height: phone ? 12 : 14),
             if (twoColumn)
               IntrinsicHeight(
                 child: Row(
@@ -161,9 +161,9 @@ class _DashboardBody extends StatelessWidget {
               const SizedBox(height: 8),
               kpi,
             ],
-            SizedBox(height: phone ? 16 : 30),
+            SizedBox(height: phone ? 16 : 18),
             Text('帐盘入口', style: Theme.of(context).textTheme.titleLarge),
-            SizedBox(height: phone ? 8 : 14),
+            SizedBox(height: phone ? 8 : 10),
             _InventoryGrid(
               wide: wide,
               items: [
@@ -200,7 +200,7 @@ class _DashboardBody extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: phone ? 14 : 30),
+            SizedBox(height: phone ? 14 : 16),
             Row(
               children: [
                 Expanded(
@@ -221,7 +221,7 @@ class _DashboardBody extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: phone ? 10 : 24,
+                  vertical: phone ? 10 : 12,
                 ),
                 decoration: BoxDecoration(
                   color: colors.tint,
@@ -391,7 +391,7 @@ class _AttentionCard extends StatelessWidget {
 
     final titleStyle = (dense
             ? Theme.of(context).textTheme.titleLarge
-            : Theme.of(context).textTheme.headlineMedium)
+            : Theme.of(context).textTheme.headlineSmall)
         ?.copyWith(color: chrome.foreground);
     final title = Text.rich(
       TextSpan(
@@ -475,11 +475,11 @@ class _AttentionCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 10),
         title,
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         detail,
-        const SizedBox(height: 22),
+        const SizedBox(height: 8),
         action,
       ],
     );
@@ -493,7 +493,7 @@ class _MonthKpi extends StatelessWidget {
     required this.income,
     required this.balance,
     required this.estimateCount,
-    required this.dense,
+    required this.tight,
   });
 
   final MoneyCurrency display;
@@ -501,7 +501,7 @@ class _MonthKpi extends StatelessWidget {
   final double income;
   final double balance;
   final int estimateCount;
-  final bool dense;
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -510,90 +510,35 @@ class _MonthKpi extends StatelessWidget {
       estimateCount == 0 ? '估算未计入结余' : '$estimateCount 笔估算未计入结余',
       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.muted),
     );
-    if (dense) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '本月（${currencyNoun(display)}）',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _KpiCell(
-                  label: '支出',
-                  amount: expense,
-                  display: display,
-                  dense: true,
-                ),
-              ),
-              Expanded(
-                child: _KpiCell(
-                  label: '收入',
-                  amount: income,
-                  display: display,
-                  dense: true,
-                ),
-              ),
-              Expanded(
-                child: _KpiCell(
-                  label: '结余',
-                  amount: balance,
-                  display: display,
-                  signed: true,
-                  dense: true,
-                  color: balance < 0 ? colors.overdue : colors.ink,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          estimate,
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          '本月（${currencyNoun(display)}）',
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+        SizedBox(height: tight ? 8 : 10),
         Row(
           children: [
             Expanded(
-              child: Text(
-                '本月（${currencyNoun(display)}）',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
+              child: _KpiCell(label: '支出', amount: expense, display: display, dense: tight),
             ),
-            Icon(Icons.receipt_long_outlined, color: colors.muted, size: 20),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Text(
-          '支出',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.muted),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          formatMoney(expense, display),
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontFeatures: kTabularFigures),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(child: _KpiCell(label: '收入', amount: income, display: display)),
+            Expanded(
+              child: _KpiCell(label: '收入', amount: income, display: display, dense: tight),
+            ),
             Expanded(
               child: _KpiCell(
                 label: '结余',
                 amount: balance,
                 display: display,
                 signed: true,
+                dense: tight,
                 color: balance < 0 ? colors.overdue : colors.ink,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: tight ? 6 : 8),
         estimate,
       ],
     );
@@ -663,13 +608,13 @@ class _InventoryGrid extends StatelessWidget {
     final colors = AppColors.of(context);
     final style = AppStyle.of(context);
     const stickerShadow = <Color>[Color(0xFFB7E3C4), Color(0xFFD7C4F5), Color(0xFFF5A9A2)];
-    final gap = style.skin == AppSkin.swiss ? 0.0 : (wide ? 12.0 : 8.0);
-    final iconBox = wide ? 38.0 : 28.0;
+    final gap = style.skin == AppSkin.swiss ? 0.0 : (wide ? 10.0 : 8.0);
+    final iconBox = wide ? 32.0 : 28.0;
     return GridView.count(
       crossAxisCount: wide ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: wide ? 2.7 : 2.85,
+      childAspectRatio: wide ? 4.0 : 2.85,
       mainAxisSpacing: gap,
       crossAxisSpacing: gap,
       children: [
@@ -687,7 +632,7 @@ class _InventoryGrid extends StatelessWidget {
               child: InkWell(
                 onTap: () => context.push(items[i].path),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 10, vertical: wide ? 12 : 0),
+                  padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 10, vertical: wide ? 8 : 0),
                   child: Row(
                     children: [
                       Container(
@@ -700,7 +645,7 @@ class _InventoryGrid extends StatelessWidget {
                               ? Border.all(color: colors.divider, width: style.borderWidth)
                               : null,
                         ),
-                        child: Icon(items[i].icon, color: colors.ink, size: wide ? 21 : 16),
+                        child: Icon(items[i].icon, color: colors.ink, size: wide ? 18 : 16),
                       ),
                       const SizedBox(width: 10),
                       Expanded(

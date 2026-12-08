@@ -63,11 +63,11 @@ class ResourceCard extends StatelessWidget {
           builder: (context, constraints) {
             final bounded = constraints.maxHeight.isFinite;
             return ConstrainedBox(
-              constraints: BoxConstraints(minHeight: phone ? 0 : (bounded ? 0 : 104)),
+              constraints: BoxConstraints(minHeight: phone || bounded ? 0 : 72),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: phone ? 12 : 16,
-                  vertical: phone ? 8 : 12,
+                  horizontal: phone ? 12 : 14,
+                  vertical: phone ? 8 : 10,
                 ),
                 child: Column(
                   mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
@@ -78,8 +78,8 @@ class ResourceCard extends StatelessWidget {
                       children: [
                         if (style.sticker) ...[
                           Container(
-                            width: phone ? 28 : 40,
-                            height: phone ? 28 : 40,
+                            width: phone ? 28 : 32,
+                            height: phone ? 28 : 32,
                             decoration: BoxDecoration(
                               color: colors.tint,
                               border: Border.all(color: colors.divider, width: style.borderWidth),
@@ -88,7 +88,7 @@ class ResourceCard extends StatelessWidget {
                             child: Icon(
                               Icons.sentiment_satisfied_alt_rounded,
                               color: colors.body,
-                              size: phone ? 16 : 24,
+                              size: phone ? 16 : 18,
                             ),
                           ),
                           SizedBox(width: phone ? 8 : 12),
@@ -122,7 +122,7 @@ class ResourceCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (bounded) const Spacer() else SizedBox(height: phone ? 6 : 12),
+                    if (bounded) const Spacer() else SizedBox(height: phone ? 6 : 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -194,7 +194,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final phone = MediaQuery.sizeOf(context).width < kMediumBreakpoint;
-        final gap = phone ? 8.0 : 14.0;
+        final gap = phone ? 8.0 : 10.0;
         final width = constraints.maxWidth;
         final columns = columnsFor(width);
         if (shrinkWrap) {
@@ -232,7 +232,7 @@ class AdaptiveResourceCollection extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            childAspectRatio: phone ? 2.4 : 1.75,
+            childAspectRatio: phone ? 2.4 : 3.0,
           ),
           itemCount: items.length,
           itemBuilder: (context, i) => ResourceCard(item: items[i]),
