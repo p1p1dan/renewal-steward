@@ -157,7 +157,9 @@ bool _isUrlUserinfo(String lower, int start, int end) {
   if (at < start || at >= end) return false;
   final userinfo = lower.substring(scheme + 3, at);
   if (userinfo.isEmpty) return false;
-  if (userinfo.contains('@') || userinfo.contains('/') || userinfo.contains(RegExp(r'\s'))) {
+  if (userinfo.contains('@') ||
+      userinfo.contains('/') ||
+      userinfo.contains(RegExp(r'\s'))) {
     return false;
   }
   return true;
@@ -181,10 +183,18 @@ ShownInvite? inviteFromNotes(String? notes) {
   if (hourRaw == null) return ShownInvite(date: date, label: date);
   final hour = int.tryParse(hourRaw);
   final minute = int.tryParse(match.group(5)!);
-  if (hour == null || minute == null || hour < 1 || hour > 12 || minute < 0 || minute > 59) {
+  if (hour == null ||
+      minute == null ||
+      hour < 1 ||
+      hour > 12 ||
+      minute < 0 ||
+      minute > 59) {
     return ShownInvite(date: date, label: date);
   }
-  final label = match.group(0)!.replaceFirst(RegExp(r'^邀请时间\s*[:：]\s*'), '').trim();
+  final label = match
+      .group(0)!
+      .replaceFirst(RegExp(r'^邀请时间\s*[:：]\s*'), '')
+      .trim();
   if (label.isEmpty) return ShownInvite(date: date, label: date);
   return ShownInvite(date: date, label: label);
 }
@@ -239,7 +249,8 @@ AdminPeriod adminAlignedExpiry(ClaudeTeam team, {DateTime? from}) {
   final cycle = name.isEmpty
       ? BillingCycle.every30Days
       : BillingCycle.fromName(name);
-  final use30Days = name.isEmpty ||
+  final use30Days =
+      name.isEmpty ||
       cycle == BillingCycle.monthly ||
       cycle == BillingCycle.every30Days;
   final used = use30Days ? BillingCycle.every30Days : cycle;
@@ -284,7 +295,10 @@ List<TeamMember> collectTeamMembers({
   required List<StaticIp> ips,
   DateTime? from,
 }) {
-  final managed = [for (final team in teams) if (!team.isJoinedSeat) team];
+  final managed = [
+    for (final team in teams)
+      if (!team.isJoinedSeat) team,
+  ];
   final joinedByEmail = <String, ClaudeTeam>{};
   for (final team in teams) {
     if (!team.isJoinedSeat) continue;
@@ -485,4 +499,165 @@ TeamMember? memberByEmail(Iterable<TeamMember> members, String email) {
     if (member.email == normalized) return member;
   }
   return null;
+}
+
+/// 「我的子号」的展示分组。只整理已经算好的 [TeamMember]，不改席位或同步数据。
+enum MemberGroupKind { managedTeam, externalWorkspace, ambiguous, unbound }
+
+class MemberGroup {
+  const MemberGroup({
+    required this.kind,
+    required this.key,
+    required this.title,
+    required this.members,
+    this.teamId,
+    this.adminAccount,
+  });
+
+  final MemberGroupKind kind;
+
+  /// 同一组在界面上展开、收起时用的稳定键。
+  final String key;
+  final String title;
+  final List<TeamMember> members;
+
+  /// 唯一所属的管理员团队。外部团队、多个团队和未绑定为空。
+  final int? teamId;
+
+  /// 管理员账户。只有 [MemberGroupKind.managedTeam] 会填。
+  final String? adminAccount;
+
+  int get memberCount => members.length;
+
+  String get countLabel => '$memberCount 名成员';
+
+  /// 收起时标题下面的一行，说明管理员是谁，或为什么单独成组。
+  String get roleLine {
+    switch (kind) {
+      case MemberGroupKind.managedTeam:
+        final admin = adminAccount?.trim() ?? '';
+        if (admin.isEmpty || admin == title) return '管理员';
+        return '管理员 $admin';
+      case MemberGroupKind.externalWorkspace:
+        return '管理员不在本应用';
+      case MemberGroupKind.ambiguous:
+        return '同时出现在多个团队';
+      case MemberGroupKind.unbound:
+        return '尚未绑定团队';
+    }
+  }
+}
+
+/// 按所属团队把成员收成抽屉。
+///
+/// - 只属于一个管理员团队的，按那个团队成组。标题是工作区名，没有就用管理员账户。
+/// - 本人作为成员加入、管理员不在本应用的，按工作区成组。
+/// - 同一个邮箱写在多个团队席位里的，归入「多个团队」。
+/// - 来源不明、还没绑定的，归入「未绑定」，并且总是放在最后。
+///
+/// 有到期日的组按最早的到期日排在前面。不改 [members] 的顺序，也不改成员归属。
+List<MemberGroup> groupTeamMembers(
+  Iterable<TeamMember> members, {
+  required Iterable<ClaudeTeam> teams,
+}) {
+  final byId = {for (final team in teams) team.id: team};
+  final managed = <int, List<TeamMember>>{};
+  final external = <String, List<TeamMember>>{};
+  final ambiguous = <TeamMember>[];
+  final unbound = <TeamMember>[];
+
+  for (final member in members) {
+    switch (member.source) {
+      case MemberSource.managedTeam:
+        final teamId = member.teamId;
+        if (teamId == null) {
+          ambiguous.add(member);
+        } else {
+          managed.putIfAbsent(teamId, () => []).add(member);
+        }
+      case MemberSource.externalWorkspace:
+        final label = member.sourceLabel.trim().isEmpty
+            ? '外部团队'
+            : member.sourceLabel.trim();
+        external.putIfAbsent(label, () => []).add(member);
+      case MemberSource.unbound:
+        unbound.add(member);
+    }
+  }
+
+  final primary = <MemberGroup>[
+    for (final entry in managed.entries)
+      _managedGroup(entry.key, entry.value, byId[entry.key]),
+    for (final entry in external.entries)
+      MemberGroup(
+        kind: MemberGroupKind.externalWorkspace,
+        key: 'workspace:${entry.key}',
+        title: entry.key,
+        members: _sortedMembers(entry.value),
+      ),
+  ]..sort(_comparePrimaryGroups);
+
+  return [
+    ...primary,
+    if (ambiguous.isNotEmpty)
+      MemberGroup(
+        kind: MemberGroupKind.ambiguous,
+        key: 'ambiguous',
+        title: '多个团队',
+        members: _sortedMembers(ambiguous),
+      ),
+    if (unbound.isNotEmpty)
+      MemberGroup(
+        kind: MemberGroupKind.unbound,
+        key: 'unbound',
+        title: '未绑定',
+        members: _sortedMembers(unbound),
+      ),
+  ];
+}
+
+MemberGroup _managedGroup(
+  int teamId,
+  List<TeamMember> members,
+  ClaudeTeam? team,
+) {
+  final account = team?.account.trim() ?? '';
+  return MemberGroup(
+    kind: MemberGroupKind.managedTeam,
+    key: 'team:$teamId',
+    title: team == null ? '团队' : teamDisplayName(team),
+    members: _sortedMembers(members),
+    teamId: teamId,
+    adminAccount: account.isEmpty ? null : account,
+  );
+}
+
+List<TeamMember> _sortedMembers(List<TeamMember> members) {
+  return [...members]..sort(_compareMembers);
+}
+
+int _compareMembers(TeamMember a, TeamMember b) {
+  final byDate = _sortExpiry(a).compareTo(_sortExpiry(b));
+  if (byDate != 0) return byDate;
+  return a.email.compareTo(b.email);
+}
+
+int _comparePrimaryGroups(MemberGroup a, MemberGroup b) {
+  final byDate = _earliestExpiry(a.members)
+      .compareTo(_earliestExpiry(b.members));
+  if (byDate != 0) return byDate;
+  final byTitle = a.title.compareTo(b.title);
+  if (byTitle != 0) return byTitle;
+  return a.key.compareTo(b.key);
+}
+
+DateTime _sortExpiry(TeamMember member) => member.expiry ?? DateTime(9999);
+
+DateTime _earliestExpiry(List<TeamMember> members) {
+  var best = DateTime(9999);
+  for (final member in members) {
+    final expiry = member.expiry;
+    if (expiry != null && expiry.isBefore(best)) best = expiry;
+  }
+  return best;
 }
