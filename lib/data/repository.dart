@@ -8,6 +8,7 @@ import '../core/enums.dart';
 import '../core/expiry.dart';
 import '../core/lww.dart';
 import '../core/mailboxes.dart';
+import '../core/members.dart';
 import '../core/seats.dart';
 import 'app_database.dart';
 
@@ -39,6 +40,14 @@ class InventorySnapshot {
 
   List<ClaudeTeam> get joinedSeats =>
       [for (final e in teams) if (e.isJoinedSeat) e];
+
+  /// 子号卡片。同一邮箱只出现一次，席位归属仍是管理员记录上的 seatEmails。
+  List<TeamMember> get members => collectTeamMembers(
+        teams: teams,
+        domains: domains,
+        subscriptions: subscriptions,
+        ips: ips,
+      );
 
   CreditCard? cardById(int? id) {
     if (id == null) return null;
@@ -122,7 +131,7 @@ class InventorySnapshot {
           final name = team.workspaceName.trim().isNotEmpty
               ? team.workspaceName.trim()
               : team.account;
-          return '加入的席位 $name';
+          return '成员 $name';
         }
         return team.account;
       case ResourceType.subscription:
@@ -295,6 +304,7 @@ class StewardRepository {
     List<DomainMailboxEntry>? mailboxEmails,
     String mailNotes = '',
     String registryStatus = '',
+    Map<String, String>? mailboxInvites,
     String notes = '',
     bool isDemo = false,
     int? id,
@@ -323,6 +333,9 @@ class StewardRepository {
             mailboxEmails: Value(encodeMailboxEmails(mailboxEmails ?? const [])),
             mailNotes: Value(mailNotes.trim()),
             registryStatus: Value(registryStatus.trim()),
+            mailboxInvites: mailboxInvites == null
+                ? const Value.absent()
+                : Value(encodeInviteMap(mailboxInvites)),
             notes: Value(notes.trim()),
             isDemo: Value(isDemo),
             createdAt: createdAt ?? now,
@@ -347,6 +360,7 @@ class StewardRepository {
     List<DomainMailboxEntry>? mailboxEmails,
     String? mailNotes,
     String? registryStatus,
+    Map<String, String>? mailboxInvites,
     String notes = '',
     DateTime? updatedAt,
   }) async {
@@ -368,6 +382,9 @@ class StewardRepository {
         mailboxEmails: mailboxEmails == null ? const Value.absent() : Value(encodeMailboxEmails(mailboxEmails)),
         mailNotes: mailNotes == null ? const Value.absent() : Value(mailNotes.trim()),
         registryStatus: registryStatus == null ? const Value.absent() : Value(registryStatus.trim()),
+        mailboxInvites: mailboxInvites == null
+            ? const Value.absent()
+            : Value(encodeInviteMap(mailboxInvites)),
         notes: Value(notes.trim()),
         updatedAt: Value(updatedAt ?? utcNow()),
       ),
@@ -669,6 +686,9 @@ class StewardRepository {
     String workspaceName = '',
     int premiumSeatCount = 0,
     int standardSeatCount = 0,
+    Map<String, String>? seatInvitedAt,
+    String? invitedAt,
+    Map<String, String>? notedMemberInvites,
     bool isDemo = false,
     int? id,
     DateTime? createdAt,
@@ -701,6 +721,13 @@ class StewardRepository {
             workspaceName: Value(workspaceName.trim()),
             premiumSeatCount: Value(premiumSeatCount),
             standardSeatCount: Value(standardSeatCount),
+            seatInvitedAt: seatInvitedAt == null
+                ? const Value.absent()
+                : Value(encodeInviteMap(seatInvitedAt)),
+            invitedAt: Value(canonicalInviteDate(invitedAt)),
+            notedMemberInvites: notedMemberInvites == null
+                ? const Value.absent()
+                : Value(encodeInviteMap(notedMemberInvites)),
             isDemo: Value(isDemo),
             createdAt: createdAt ?? now,
             updatedAt: updatedAt ?? now,
@@ -728,6 +755,10 @@ class StewardRepository {
     String? workspaceName,
     int? premiumSeatCount,
     int? standardSeatCount,
+    Map<String, String>? seatInvitedAt,
+    String? invitedAt,
+    bool updateInvitedAt = false,
+    Map<String, String>? notedMemberInvites,
     DateTime? updatedAt,
   }) async {
     final digits = digitsOnly(cardNumberOverride);
@@ -758,7 +789,171 @@ class StewardRepository {
         standardSeatCount: standardSeatCount == null
             ? const Value.absent()
             : Value(standardSeatCount),
+        seatInvitedAt: seatInvitedAt == null
+            ? const Value.absent()
+            : Value(encodeInviteMap(seatInvitedAt)),
+        invitedAt: updateInvitedAt
+            ? Value(canonicalInviteDate(invitedAt))
+            : const Value.absent(),
+        notedMemberInvites: notedMemberInvites == null
+            ? const Value.absent()
+            : Value(encodeInviteMap(notedMemberInvites)),
         updatedAt: Value(updatedAt ?? utcNow()),
+      ),
+    );
+  }
+
+  /// 把成员挂到一个管理员团队的席位上，或从所有管理员席位里拿掉。
+  /// 不新建 Claude Team 记录，团队详情和子号卡片读的是同一份 seatEmails。
+  Future<void> bindMember({required String email, int? teamId}) async {
+    final normalized = normalizeMemberEmail(email);
+    if (!normalized.contains('@')) return;
+    final snap = await fetchSnapshot();
+    if (isManagedAdminEmail(normalized, snap.teams)) return;
+    if (teamId != null) {
+      final target = snap.teamById(teamId);
+      if (target == null || target.isJoinedSeat) return;
+    }
+    final current = memberByEmail(snap.members, normalized);
+    final invite = current?.invitedAt;
+
+    for (final team in snap.managedTeams) {
+      if (team.id == teamId) continue;
+      final emails = filledSeatEmails(team);
+      if (!emails.any((item) => normalizeMemberEmail(item) == normalized)) {
+        continue;
+      }
+      final next = [
+        for (final item in decodeSeatEmails(team.seatEmails))
+          if (normalizeMemberEmail(item) != normalized) item,
+      ];
+      final invites = decodeInviteMap(team.seatInvitedAt)..remove(normalized);
+      await _writeTeamSeats(team, next, invites);
+    }
+
+    if (teamId == null) return;
+    final target = await _teamById(teamId);
+    if (target == null || target.isJoinedSeat) return;
+    final emails = [...decodeSeatEmails(target.seatEmails)];
+    if (!emails.any((item) => normalizeMemberEmail(item) == normalized)) {
+      final slot = emails.indexWhere((item) => item.trim().isEmpty);
+      final stored = email.trim().toLowerCase();
+      if (slot >= 0) {
+        emails[slot] = stored;
+      } else {
+        emails.add(stored);
+      }
+    }
+    final seatCount = emails.length > target.seatCount
+        ? emails.length
+        : target.seatCount;
+    final invites = decodeInviteMap(target.seatInvitedAt);
+    if (invite == null) {
+      invites.remove(normalized);
+    } else {
+      invites[normalized] = invite;
+    }
+    await _writeTeamSeats(
+      target,
+      alignSeatEmailSlots(seatCount, emails),
+      invites,
+      seatCount: seatCount,
+    );
+  }
+
+  /// 邀请日写在已经代表这个成员的记录上，不另建一条成员。
+  Future<void> setMemberInvitedAt({
+    required String email,
+    String? invitedAt,
+  }) async {
+    final normalized = normalizeMemberEmail(email);
+    if (!normalized.contains('@')) return;
+    final date = canonicalInviteDate(invitedAt);
+    final snap = await fetchSnapshot();
+    if (memberByEmail(snap.members, normalized) == null) return;
+
+    for (final team in snap.managedTeams) {
+      final seats = {
+        for (final item in filledSeatEmails(team)) normalizeMemberEmail(item),
+      };
+      final inSeats = seats.contains(normalized);
+      final inNotes = team.notes.toLowerCase().contains(normalized);
+      final seatMap = decodeInviteMap(team.seatInvitedAt);
+      final notedMap = decodeInviteMap(team.notedMemberInvites);
+      final hadSeat = seatMap.containsKey(normalized);
+      final hadNoted = notedMap.containsKey(normalized);
+      if (!inSeats && !inNotes && !hadSeat && !hadNoted) continue;
+      if (inSeats || hadSeat) {
+        if (date == null) {
+          seatMap.remove(normalized);
+        } else {
+          seatMap[normalized] = date;
+        }
+      }
+      if (inNotes || hadNoted) {
+        if (date == null) {
+          notedMap.remove(normalized);
+        } else {
+          notedMap[normalized] = date;
+        }
+      }
+      await (db.update(db.claudeTeams)..where((t) => t.id.equals(team.id))).write(
+        ClaudeTeamsCompanion(
+          seatInvitedAt: Value(encodeInviteMap(seatMap)),
+          notedMemberInvites: Value(encodeInviteMap(notedMap)),
+          updatedAt: Value(utcNow()),
+        ),
+      );
+    }
+
+    for (final team in snap.joinedSeats) {
+      if (normalizeMemberEmail(team.account) != normalized) continue;
+      await (db.update(db.claudeTeams)..where((t) => t.id.equals(team.id))).write(
+        ClaudeTeamsCompanion(
+          invitedAt: Value(date),
+          updatedAt: Value(utcNow()),
+        ),
+      );
+    }
+
+    for (final domain in snap.domains) {
+      final listed = decodeMailboxEmails(domain.mailboxEmails).any(
+        (box) => normalizeMemberEmail(box.email) == normalized,
+      );
+      final map = decodeInviteMap(domain.mailboxInvites);
+      if (!listed && !map.containsKey(normalized)) continue;
+      if (date == null) {
+        map.remove(normalized);
+      } else {
+        map[normalized] = date;
+      }
+      await (db.update(db.domains)..where((t) => t.id.equals(domain.id))).write(
+        DomainsCompanion(
+          mailboxInvites: Value(encodeInviteMap(map)),
+          updatedAt: Value(utcNow()),
+        ),
+      );
+    }
+  }
+
+  Future<ClaudeTeam?> _teamById(int id) {
+    return (db.select(db.claudeTeams)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<void> _writeTeamSeats(
+    ClaudeTeam team,
+    List<String> emails,
+    Map<String, String> invites, {
+    int? seatCount,
+  }) async {
+    final count = clampSeatCount(seatCount ?? team.seatCount);
+    await (db.update(db.claudeTeams)..where((t) => t.id.equals(team.id))).write(
+      ClaudeTeamsCompanion(
+        seatCount: Value(count),
+        seatEmails: Value(encodeSeatEmails(count, emails)),
+        seatInvitedAt: Value(encodeInviteMap(invites)),
+        updatedAt: Value(utcNow()),
       ),
     );
   }
@@ -1435,10 +1630,8 @@ List<UpcomingItem> collectUpcoming(
         type: ResourceType.claudeTeam,
         id: e.id,
         title: title,
-        subtitle: '加入的席位',
+        subtitle: '成员',
         expiryRaw: e.expiryDate,
-        openedOn: e.openedOn,
-        billingCycle: e.billingCycle,
         fee: null,
         currency: null,
       );

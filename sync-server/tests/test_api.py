@@ -166,6 +166,64 @@ def test_lww_sync_newer_wins_and_tie_keeps_server():
     assert names == ["new.example"]
 
 
+def test_member_invite_fields_survive_partial_put_and_sync_without_them():
+    created = client.post(
+        "/v1/claude-teams",
+        headers=AUTH,
+        json={
+            "account": "admin@example.com",
+            "seatCount": 2,
+            "seatEmails": ["aya@example.com"],
+            "seatInvitedAt": {"Aya@example.com": "2026-01-09T00:00:00Z"},
+            "invitedAt": "2026-01-09",
+            "notedMemberInvites": {"stray@example.com": "2026-02-02"},
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["seatInvitedAt"] == {"aya@example.com": "2026-01-09"}
+    assert body["invitedAt"] == "2026-01-09"
+    assert body["notedMemberInvites"] == {"stray@example.com": "2026-02-02"}
+
+    patched = client.put(
+        f"/v1/claude-teams/{body['id']}",
+        headers=AUTH,
+        json={
+            "notes": "只改备注",
+            "seatCount": 2,
+            "seatEmails": ["aya@example.com"],
+        },
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["seatInvitedAt"]["aya@example.com"] == "2026-01-09"
+    assert patched.json()["notes"] == "只改备注"
+
+    synced = client.post(
+        "/v1/sync",
+        headers=AUTH,
+        json={
+            "records": [
+                {
+                    "guid": body["guid"],
+                    "entityType": "claudeTeam",
+                    "updatedAt": "2099-01-01T00:00:00Z",
+                    "deleted": False,
+                    "data": {
+                        "account": "admin@example.com",
+                        "seatEmails": ["aya@example.com"],
+                        "notes": "旧客户端没有邀请字段",
+                    },
+                }
+            ]
+        },
+    )
+    assert synced.status_code == 200, synced.text
+    row = next(r for r in synced.json()["records"] if r["guid"] == body["guid"])
+    assert row["data"]["seatInvitedAt"]["aya@example.com"] == "2026-01-09"
+    assert row["data"]["notedMemberInvites"]["stray@example.com"] == "2026-02-02"
+    assert row["data"]["notes"] == "旧客户端没有邀请字段"
+
+
 def test_backup_roundtrip_with_relations():
     card = client.post(
         "/v1/credit-cards",

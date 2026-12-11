@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await _upgradeToV5(m);
+      }
+      if (from < 6) {
+        await _upgradeToV6();
       }
     },
     beforeOpen: (details) async {
@@ -260,6 +263,29 @@ WHERE premium_seat_count = 0 AND standard_seat_count = 0
       "UPDATE ledger_entries SET cadence = 'oneOff' WHERE category IN ('采购', '一次性回款', '退款')",
     );
     await _seedLedgerCategories();
+  }
+
+  Future<void> _upgradeToV6() async {
+    await _addColumnIfMissing(
+      'claude_teams',
+      'seat_invited_at',
+      "seat_invited_at TEXT NOT NULL DEFAULT '{}'",
+    );
+    await _addColumnIfMissing(
+      'claude_teams',
+      'invited_at',
+      'invited_at TEXT',
+    );
+    await _addColumnIfMissing(
+      'claude_teams',
+      'noted_member_invites',
+      "noted_member_invites TEXT NOT NULL DEFAULT '{}'",
+    );
+    await _addColumnIfMissing(
+      'domains',
+      'mailbox_invites',
+      "mailbox_invites TEXT NOT NULL DEFAULT '{}'",
+    );
   }
 
   Future<void> seedLedgerCategories() async => _seedLedgerCategories();

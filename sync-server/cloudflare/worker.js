@@ -229,6 +229,59 @@ async function ensureSchema(db) {
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_records_updated ON records(updated_at)").run();
 }
 
+function inviteMap(raw) {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const email = String(key).trim().toLowerCase();
+    if (!email.includes("@")) continue;
+    let text = item == null ? "" : String(item).trim();
+    if (text.length >= 10) text = text.slice(0, 10);
+    if (text.length === 10 && text[4] === "-" && text[7] === "-") out[email] = text;
+  }
+  return out;
+}
+
+function inviteDate(raw) {
+  if (raw == null) return null;
+  let text = String(raw).trim();
+  if (text.length >= 10) text = text.slice(0, 10);
+  if (text.length === 10 && text[4] === "-" && text[7] === "-") return text;
+  return null;
+}
+
+function keepInviteFields(data, entity) {
+  if (entity === "claudeTeam") {
+    if ("seatInvitedAt" in data) data.seatInvitedAt = inviteMap(data.seatInvitedAt);
+    if ("notedMemberInvites" in data) data.notedMemberInvites = inviteMap(data.notedMemberInvites);
+    if ("invitedAt" in data) data.invitedAt = inviteDate(data.invitedAt);
+  } else if (entity === "domain" && "mailboxInvites" in data) {
+    data.mailboxInvites = inviteMap(data.mailboxInvites);
+  }
+}
+
+const PRESERVE_IF_ABSENT = {
+  claudeTeam: ["seatInvitedAt", "notedMemberInvites", "invitedAt"],
+  domain: ["mailboxInvites"],
+};
+
+function preserveMemberFields(entity, incoming, existingData) {
+  for (const key of PRESERVE_IF_ABSENT[entity] || []) {
+    if (!(key in incoming) && existingData && key in existingData) {
+      incoming[key] = existingData[key];
+    }
+  }
+  return incoming;
+}
+
 function parseData(row) {
   try {
     return JSON.parse(row.data || "{}") || {};
@@ -319,7 +372,9 @@ async function resolveIdGuids(db, entity, data) {
     emails = data.seatEmails.slice(0, data.seatCount);
     while (emails.length && !String(emails[emails.length - 1]).trim()) emails.pop();
     data.seatEmails = emails;
+    keepInviteFields(data, entity);
   }
+  if (entity === "domain") keepInviteFields(data, entity);
   if (entity === "domain" && typeof data.mailboxEmails === "string") {
     try {
       data.mailboxEmails = JSON.parse(data.mailboxEmails);
@@ -388,6 +443,7 @@ async function syncAll(request, env) {
     let data = item.data && typeof item.data === "object" ? item.data : {};
     data = await resolveIdGuids(env.DB, entity, normalizePayload(entity, data));
     const existing = await getByGuid(env.DB, guid);
+    if (existing && !deleted) data = preserveMemberFields(entity, data, parseData(existing));
     if (!existing) {
       await upsert(env.DB, { guid, entity, data, updatedAt: ts, deleted });
       created++;

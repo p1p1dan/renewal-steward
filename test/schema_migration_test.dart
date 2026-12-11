@@ -202,12 +202,16 @@ Future<void> _assertMigrated(AppDatabase db, {required String nickname}) async {
   expect(teams.single.guid, isNotEmpty);
   expect(teams.single.seatEmails, '[]');
   expect(teams.single.isJoinedSeat, isFalse);
+  expect(teams.single.seatInvitedAt, '{}');
+  expect(teams.single.invitedAt, isNull);
+  expect(teams.single.notedMemberInvites, '{}');
+  expect(domains.single.mailboxInvites, '{}');
 
   final categories = await db.select(db.ledgerCategoriesTable).get();
   expect(categories.where((c) => c.isPreset), isNotEmpty);
 
   final version = await db.customSelect('PRAGMA user_version').getSingle();
-  expect(version.data['user_version'], 5);
+  expect(version.data['user_version'], 6);
 
   final subTables = await db.customSelect(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'subscriptions'",
@@ -326,7 +330,7 @@ void main() {
     final domains = await db.select(db.domains).get();
     expect(domains.single.name, 'keep.example');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data['user_version'], 5);
+    expect(version.data['user_version'], 6);
   });
 
   test('v4 库升级到 v5 会加列、建分类表并保留席位邮箱与流水', () async {
@@ -361,7 +365,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase(file));
     addTearDown(db.close);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data['user_version'], 5);
+    expect(version.data['user_version'], 6);
     final teams = await db.select(db.claudeTeams).get();
     expect(teams.single.account, 'admin@example.com');
     expect(teams.single.seatEmails.contains('one@example.com'), isTrue);
@@ -375,5 +379,44 @@ void main() {
     expect(ledger.single.isEstimate, isFalse);
     final cats = await db.select(db.ledgerCategoriesTable).get();
     expect(cats.where((c) => c.isPreset), isNotEmpty);
+  });
+
+  test('v5 库升级到 v6 会补上邀请时间字段并保留席位邮箱', () async {
+    final dir = Directory.systemTemp.createTempSync('renewal-steward-v6-');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final file = File('${dir.path}/app.sqlite');
+    final first = AppDatabase.forTesting(NativeDatabase(file));
+    await StewardRepository(first).addClaudeTeam(
+      account: 'admin@example.com',
+      seatEmails: const ['member@example.com'],
+    );
+    await StewardRepository(first).addDomain(name: 'example.com');
+    await first.close();
+
+    final raw = sqlite3.open(file.path);
+    raw.execute('PRAGMA user_version = 5');
+    for (final column in [
+      'seat_invited_at',
+      'invited_at',
+      'noted_member_invites',
+    ]) {
+      raw.execute('ALTER TABLE claude_teams DROP COLUMN $column');
+    }
+    raw.execute('ALTER TABLE domains DROP COLUMN mailbox_invites');
+    raw.close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(db.close);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data['user_version'], 6);
+    final teams = await db.select(db.claudeTeams).get();
+    expect(teams.single.seatEmails.contains('member@example.com'), isTrue);
+    expect(teams.single.seatInvitedAt, '{}');
+    expect(teams.single.invitedAt, isNull);
+    expect(teams.single.notedMemberInvites, '{}');
+    final domains = await db.select(db.domains).get();
+    expect(domains.single.mailboxInvites, '{}');
   });
 }

@@ -198,6 +198,12 @@ GoRouter createRouter({String initialLocation = '/dashboard'}) {
                 builder: (context, state) => _form(const JoinedSeatEditPage()),
               ),
               GoRoute(
+                path: '/joined/member',
+                builder: (context, state) => _detail(
+                  JoinedSeatDetailPage(email: state.uri.queryParameters['email']),
+                ),
+              ),
+              GoRoute(
                 path: '/joined/:id',
                 builder: (context, state) => _detail(
                   JoinedSeatDetailPage(

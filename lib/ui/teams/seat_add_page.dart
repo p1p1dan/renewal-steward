@@ -100,7 +100,7 @@ class _SeatAddPageState extends ConsumerState<SeatAddPage> {
         body: EmptyState(
           icon: Icons.groups_outlined,
           title: '还没有团队',
-          message: '席位邮箱必须挂到「我的团队」里已有的管理员账户下，不能另存成独立子号。',
+          message: '席位邮箱要挂到「我的团队」里已有的管理员账户下，保存后会出现在「我的子号」。',
           actionLabel: '添加团队',
           onAction: () => context.push('/teams/new'),
         ),
