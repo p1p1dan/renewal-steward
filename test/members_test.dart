@@ -28,11 +28,7 @@ void main() {
       account: 'admin@nami.test',
       workspaceName: 'Nami',
       seatCount: 3,
-      seatEmails: const [
-        'admin@nami.test',
-        'aya@nami.test',
-        'ken@nami.test',
-      ],
+      seatEmails: const ['admin@nami.test', 'aya@nami.test', 'ken@nami.test'],
       openedOn: '2026-01-01',
       expiryDate: '2026-12-15',
       billingCycle: BillingCycle.monthly,
@@ -127,7 +123,8 @@ void main() {
   test('代理地址里的用户名和口令不会变成成员邮箱', () async {
     await repo.addClaudeTeam(
       account: 'admin@nami.test',
-      notes: '线路 socks5://user:s3cret@proxy.example:1080\n'
+      notes:
+          '线路 socks5://user:s3cret@proxy.example:1080\n'
           '备用 https://alice:s3cret@files.example/path',
     );
     expect((await repo.fetchSnapshot()).members, isEmpty);
@@ -165,7 +162,8 @@ void main() {
     );
 
     final byEmail = {
-      for (final member in (await repo.fetchSnapshot()).members) member.email: member,
+      for (final member in (await repo.fetchSnapshot()).members)
+        member.email: member,
     };
     expect(byEmail['lwx@example.com']!.invitedAt, '2026-11-14');
     expect(byEmail['lwx@example.com']!.inviteText, '2026-11-14 7:22 AM PT');
@@ -173,8 +171,14 @@ void main() {
     expect(byEmail['quiet@example.com']!.invitedAt, isNull);
     expect(byEmail['bad@example.com']!.invitedAt, isNull);
 
-    await repo.setMemberInvitedAt(email: 'lwx@example.com', invitedAt: '2026-12-01');
-    final edited = memberByEmail((await repo.fetchSnapshot()).members, 'lwx@example.com')!;
+    await repo.setMemberInvitedAt(
+      email: 'lwx@example.com',
+      invitedAt: '2026-12-01',
+    );
+    final edited = memberByEmail(
+      (await repo.fetchSnapshot()).members,
+      'lwx@example.com',
+    )!;
     expect(edited.invitedAt, '2026-12-01');
     expect(edited.inviteText, '2026-12-01');
   });
@@ -193,10 +197,7 @@ void main() {
       name: 'other.test',
       mailboxEmails: const [
         DomainMailboxEntry(email: 'plain@other.test'),
-        DomainMailboxEntry(
-          email: 'hinted@other.test',
-          notes: 'Claude 团队成员',
-        ),
+        DomainMailboxEntry(email: 'hinted@other.test', notes: 'Claude 团队成员'),
       ],
     );
     await repo.addClaudeTeam(
@@ -204,25 +205,26 @@ void main() {
       domainId: domainId,
       notes: '也许是 stray@nami.test，还有 info@vendor.test',
     );
-    await repo.addSubscription(
-      name: 'Grok',
-      account: 'person@gmail.com',
-    );
-    await repo.addStaticIp(
-      address: '203.0.113.8',
-      username: 'proxy@nami.test',
-    );
+    await repo.addSubscription(name: 'Grok', account: 'person@gmail.com');
+    await repo.addStaticIp(address: '203.0.113.8', username: 'proxy@nami.test');
 
     final members = (await repo.fetchSnapshot()).members;
     final byEmail = {for (final member in members) member.email: member};
-    expect(byEmail.keys, containsAll(['new@nami.test', 'hinted@other.test', 'stray@nami.test']));
+    expect(
+      byEmail.keys,
+      containsAll(['new@nami.test', 'hinted@other.test', 'stray@nami.test']),
+    );
     expect(byEmail.keys, isNot(contains('info@nami.test')));
     expect(byEmail.keys, isNot(contains('info@vendor.test')));
     expect(byEmail.keys, isNot(contains('person@gmail.com')));
     expect(byEmail.keys, isNot(contains('proxy@nami.test')));
     expect(byEmail.keys, isNot(contains('plain@other.test')));
     expect(byEmail.keys, isNot(contains('admin@nami.test')));
-    for (final email in ['new@nami.test', 'hinted@other.test', 'stray@nami.test']) {
+    for (final email in [
+      'new@nami.test',
+      'hinted@other.test',
+      'stray@nami.test',
+    ]) {
       expect(byEmail[email]!.source, MemberSource.unbound);
       expect(byEmail[email]!.teamId, isNull);
       expect(byEmail[email]!.sourceLabel, '未绑定');
@@ -270,10 +272,9 @@ void main() {
     expect(snap.members.single.teamId, second);
     expect(snap.members.single.invitedAt, '2026-04-01');
     expect(decodeSeatEmails(snap.teamById(first)!.seatEmails), isEmpty);
-    expect(
-      decodeSeatEmails(snap.teamById(second)!.seatEmails),
-      ['guest@nami.test'],
-    );
+    expect(decodeSeatEmails(snap.teamById(second)!.seatEmails), [
+      'guest@nami.test',
+    ]);
 
     await repo.bindMember(email: 'guest@nami.test', teamId: null);
     snap = await repo.fetchSnapshot();
@@ -288,16 +289,24 @@ void main() {
       seatEmails: const ['aya@nami.test'],
       expiryDate: '2026-09-01',
     );
-    await repo.setMemberInvitedAt(email: 'aya@nami.test', invitedAt: '2026-01-09');
+    await repo.setMemberInvitedAt(
+      email: 'aya@nami.test',
+      invitedAt: '2026-01-09',
+    );
     final before = await repo.fetchSnapshot();
     final team = before.teams.single;
     expect(decodeInviteMap(team.seatInvitedAt)['aya@nami.test'], '2026-01-09');
     expect(before.members.single.invitedAt, '2026-01-09');
 
     final records = await SyncEngine(repo).exportRecords();
-    final payload = records.singleWhere((r) => r.entityType == SyncEntityType.claudeTeam);
+    final payload = records.singleWhere(
+      (r) => r.entityType == SyncEntityType.claudeTeam,
+    );
     expect(payload.data['seatInvitedAt'], {'aya@nami.test': '2026-01-09'});
-    expect(records.where((r) => r.entityType == SyncEntityType.claudeTeam), hasLength(1));
+    expect(
+      records.where((r) => r.entityType == SyncEntityType.claudeTeam),
+      hasLength(1),
+    );
 
     final kept = await SyncEngine(repo).applyIncoming([
       SyncRecord(
@@ -338,11 +347,197 @@ void main() {
     final encoded = encodeBackup(after);
     final restoredDb = memoryDb();
     addTearDown(restoredDb.close);
-    await importBackup(StewardRepository(restoredDb), decodeBackup(encoded), replace: true);
+    await importBackup(
+      StewardRepository(restoredDb),
+      decodeBackup(encoded),
+      replace: true,
+    );
     final restored = await StewardRepository(restoredDb).fetchSnapshot();
     expect(restored.members.single.email, 'aya@nami.test');
     expect(restored.members.single.invitedAt, '2026-05-05');
     expect(restored.teams, hasLength(1));
+  });
+
+  test('没有工作区名时，分组标题用管理员账户', () async {
+    await repo.addClaudeTeam(
+      account: 'solo@nami.test',
+      seatEmails: const ['member@nami.test'],
+    );
+    final snap = await repo.fetchSnapshot();
+    final group = groupTeamMembers(snap.members, teams: snap.teams).single;
+    expect(group.kind, MemberGroupKind.managedTeam);
+    expect(group.title, 'solo@nami.test');
+    expect(group.roleLine, '管理员');
+    expect(group.countLabel, '1 名成员');
+    expect(group.members.single.teamId, group.teamId);
+  });
+
+  test('子号按团队和工作区分组，未绑定放在最后，不改成员本身', () async {
+    final early = await repo.addClaudeTeam(
+      account: 'admin-early@nami.test',
+      workspaceName: '早到期',
+      seatCount: 2,
+      seatEmails: const ['ken@nami.test', 'aya@nami.test'],
+      expiryDate: '2026-05-01',
+      notes: '待确认 stray@nami.test',
+    );
+    final later = await repo.addClaudeTeam(
+      account: 'admin-later@nami.test',
+      workspaceName: '晚到期',
+      seatCount: 2,
+      seatEmails: const ['mio@nami.test', 'ken@nami.test'],
+      expiryDate: '2026-11-01',
+    );
+    final sameNameA = await repo.addClaudeTeam(
+      account: 'a@same.test',
+      workspaceName: '同名',
+      seatEmails: const ['one@same.test'],
+    );
+    final sameNameB = await repo.addClaudeTeam(
+      account: 'b@same.test',
+      workspaceName: '同名',
+      seatEmails: const ['two@same.test'],
+    );
+    await repo.addClaudeTeam(
+      account: 'soon@partner.test',
+      workspaceName: '伙伴工作室',
+      isJoinedSeat: true,
+      expiryDate: '2026-04-01',
+    );
+    await repo.addClaudeTeam(
+      account: 'also@partner.test',
+      workspaceName: '伙伴工作室',
+      isJoinedSeat: true,
+      expiryDate: '2026-07-01',
+    );
+    await repo.addClaudeTeam(
+      account: 'other@north.test',
+      workspaceName: 'Northwind',
+      isJoinedSeat: true,
+    );
+    await repo.addClaudeTeam(
+      account: 'blank@external.test',
+      isJoinedSeat: true,
+    );
+    await repo.addDomain(
+      name: 'nami.test',
+      mailboxEmails: const [
+        DomainMailboxEntry(email: 'loose@nami.test', notes: '团队成员'),
+      ],
+    );
+
+    final snap = await repo.fetchSnapshot();
+    final members = snap.members;
+    final before = members.map((member) => member.email).toList();
+    final groups = groupTeamMembers(members, teams: snap.teams);
+    expect(members.map((member) => member.email).toList(), before);
+
+    expect(groups.map((group) => group.title).toList(), [
+      '伙伴工作室',
+      '早到期',
+      '晚到期',
+      'Northwind',
+      '同名',
+      '同名',
+      '外部团队',
+      '多个团队',
+      '未绑定',
+    ]);
+    expect(groups.map((group) => group.kind).toList(), [
+      MemberGroupKind.externalWorkspace,
+      MemberGroupKind.managedTeam,
+      MemberGroupKind.managedTeam,
+      MemberGroupKind.externalWorkspace,
+      MemberGroupKind.managedTeam,
+      MemberGroupKind.managedTeam,
+      MemberGroupKind.externalWorkspace,
+      MemberGroupKind.ambiguous,
+      MemberGroupKind.unbound,
+    ]);
+
+    final emails = [
+      for (final group in groups)
+        for (final member in group.members) member.email,
+    ];
+    expect(emails.toSet(), hasLength(emails.length));
+    expect(emails.toSet(), before.toSet());
+
+    expect(groups.first.roleLine, '管理员不在本应用');
+    expect(groups.first.countLabel, '2 名成员');
+    expect(groups.first.members.map((member) => member.email).toList(), [
+      'soon@partner.test',
+      'also@partner.test',
+    ]);
+    expect(groups.first.teamId, isNull);
+
+    final earlyGroup = groups[1];
+    expect(earlyGroup.teamId, early);
+    expect(earlyGroup.roleLine, '管理员 admin-early@nami.test');
+    expect(earlyGroup.members.single.email, 'aya@nami.test');
+    expect(
+      identical(
+        earlyGroup.members.single,
+        members.singleWhere((m) => m.email == 'aya@nami.test'),
+      ),
+      isTrue,
+    );
+
+    expect(groups[2].teamId, later);
+    expect(groups[2].members.single.email, 'mio@nami.test');
+    expect(groups[4].teamId, sameNameA);
+    expect(groups[4].roleLine, '管理员 a@same.test');
+    expect(groups[5].teamId, sameNameB);
+    expect(groups[5].roleLine, '管理员 b@same.test');
+    expect(groups[6].title, '外部团队');
+    expect(groups[6].roleLine, '管理员不在本应用');
+
+    final ken = members.singleWhere(
+      (member) => member.email == 'ken@nami.test',
+    );
+    final ambiguous = groups.singleWhere(
+      (group) => group.kind == MemberGroupKind.ambiguous,
+    );
+    expect(ambiguous.roleLine, '同时出现在多个团队');
+    expect(ambiguous.members, [ken]);
+    expect(ken.teamId, isNull);
+    expect(ken.ambiguousTeamIds, containsAll([early, later]));
+
+    final unbound = groups.last;
+    expect(unbound.kind, MemberGroupKind.unbound);
+    expect(unbound.roleLine, '尚未绑定团队');
+    expect(unbound.members.map((member) => member.email).toList(), [
+      'loose@nami.test',
+      'stray@nami.test',
+    ]);
+    for (final member in unbound.members) {
+      expect(member.teamId, isNull);
+      expect(member.source, MemberSource.unbound);
+    }
+  });
+
+  test('绑定后成员从「未绑定」进入对应团队分组', () async {
+    final teamId = await repo.addClaudeTeam(
+      account: 'admin@nami.test',
+      workspaceName: 'Nami',
+      notes: '待确认 guest@nami.test',
+    );
+    var snap = await repo.fetchSnapshot();
+    var groups = groupTeamMembers(snap.members, teams: snap.teams);
+    expect(groups.single.kind, MemberGroupKind.unbound);
+    expect(groups.single.members.single.email, 'guest@nami.test');
+    expect(groups.single.members.single.teamId, isNull);
+
+    await repo.bindMember(email: 'guest@nami.test', teamId: teamId);
+    snap = await repo.fetchSnapshot();
+    expect(snap.members, hasLength(1));
+    groups = groupTeamMembers(snap.members, teams: snap.teams);
+    expect(groups.single.kind, MemberGroupKind.managedTeam);
+    expect(groups.single.teamId, teamId);
+    expect(groups.single.title, 'Nami');
+    expect(groups.single.roleLine, '管理员 admin@nami.test');
+    expect(groups.single.members.single.email, 'guest@nami.test');
+    expect(groups.single.members.single.teamId, teamId);
+    expect(groups.single.members.single.source, MemberSource.managedTeam);
   });
 }
 
