@@ -69,7 +69,7 @@ class JoinedSeatListPage extends ConsumerWidget {
 
 String _subtitle(TeamMember member) {
   final source = '成员 · ${member.sourceLabel}';
-  final invited = member.invitedAt;
+  final invited = member.inviteText;
   if (invited == null || invited.isEmpty) return source;
   return '$source · 邀请 $invited';
 }

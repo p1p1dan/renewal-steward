@@ -124,6 +124,61 @@ void main() {
     expect(member.expiry, DateTime(2026, 8, 1));
   });
 
+  test('代理地址里的用户名和口令不会变成成员邮箱', () async {
+    await repo.addClaudeTeam(
+      account: 'admin@nami.test',
+      notes: '线路 socks5://user:s3cret@proxy.example:1080\n'
+          '备用 https://alice:s3cret@files.example/path',
+    );
+    expect((await repo.fetchSnapshot()).members, isEmpty);
+
+    await repo.addClaudeTeam(
+      account: 'other-admin@nami.test',
+      notes: '待确认 real@nami.test。线路 socks5://user:s3cret@proxy.example:1080',
+    );
+    final members = (await repo.fetchSnapshot()).members;
+    expect(members.map((m) => m.email).toList(), ['real@nami.test']);
+    expect(members.single.source, MemberSource.unbound);
+  });
+
+  test('外部成员没有邀请日字段时，显示备注里写明的邀请时间，手改后以手改为准', () async {
+    await repo.addClaudeTeam(
+      account: 'lwx@example.com',
+      isJoinedSeat: true,
+      workspaceName: '外部工作区',
+      notes: '邀请时间：2026-11-14 7:22 AM PT。邀请正文写明受邀加入。',
+    );
+    await repo.addClaudeTeam(
+      account: 'bjx@example.com',
+      isJoinedSeat: true,
+      notes: '邀请时间: 2026-11-15 4:08 AM PT',
+    );
+    await repo.addClaudeTeam(
+      account: 'quiet@example.com',
+      isJoinedSeat: true,
+      notes: '备注里没有邀请时间。',
+    );
+    await repo.addClaudeTeam(
+      account: 'bad@example.com',
+      isJoinedSeat: true,
+      notes: '邀请时间：2026-13-40',
+    );
+
+    final byEmail = {
+      for (final member in (await repo.fetchSnapshot()).members) member.email: member,
+    };
+    expect(byEmail['lwx@example.com']!.invitedAt, '2026-11-14');
+    expect(byEmail['lwx@example.com']!.inviteText, '2026-11-14 7:22 AM PT');
+    expect(byEmail['bjx@example.com']!.inviteText, '2026-11-15 4:08 AM PT');
+    expect(byEmail['quiet@example.com']!.invitedAt, isNull);
+    expect(byEmail['bad@example.com']!.invitedAt, isNull);
+
+    await repo.setMemberInvitedAt(email: 'lwx@example.com', invitedAt: '2026-12-01');
+    final edited = memberByEmail((await repo.fetchSnapshot()).members, 'lwx@example.com')!;
+    expect(edited.invitedAt, '2026-12-01');
+    expect(edited.inviteText, '2026-12-01');
+  });
+
   test('域名和备注里未确认的邮箱保持未绑定，并排除订阅 Gmail、info@ 和代理账号', () async {
     final domainId = await repo.addDomain(
       name: 'nami.test',

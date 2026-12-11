@@ -32,6 +32,7 @@ class TeamMember {
     this.ambiguousTeamIds = const [],
     this.joinedSeatId,
     this.invitedAt,
+    this.invitedLabel,
     this.expiry,
   });
 
@@ -46,8 +47,15 @@ class TeamMember {
 
   /// 同一邮箱若还有一条外部成员记录，留着供详情和流水使用，不另开一张卡片。
   final int? joinedSeatId;
+
+  /// 邀请日，yyyy-MM-dd。手改的字段优先；否则来自备注里写明的日期。
   final String? invitedAt;
+
+  /// 展示用。备注里的「7:22 AM PT」会留在这里，不会被改成别的时区。
+  final String? invitedLabel;
   final DateTime? expiry;
+
+  String? get inviteText => invitedLabel ?? invitedAt;
 
   bool get isUnbound => source == MemberSource.unbound;
 }
@@ -61,6 +69,23 @@ class AdminPeriod {
 final _emailPattern = RegExp(
   r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}',
 );
+
+/// 备注里写明的邀请时间。日期必有；时刻和时区有才保留，不补写。
+final _noteInvitePattern = RegExp(
+  r'邀请时间\s*[:：]\s*'
+  r'(\d{4})-(\d{1,2})-(\d{1,2})'
+  r'(?:[ T](\d{1,2}):(\d{2})\s*([AaPp][Mm])(?:\s+([A-Za-z]{2,5}))?)?',
+);
+
+class ShownInvite {
+  const ShownInvite({required this.date, required this.label});
+
+  /// yyyy-MM-dd，给日期选择器用。
+  final String date;
+
+  /// 展示文案。备注里带了时刻就保留原文，否则与 [date] 相同。
+  final String label;
+}
 
 String normalizeMemberEmail(String raw) => raw.trim().toLowerCase();
 
@@ -112,6 +137,57 @@ String teamDisplayName(ClaudeTeam team) {
 
 String memberPath(String email) =>
     '/joined/member?email=${Uri.encodeQueryComponent(normalizeMemberEmail(email))}';
+
+/// 从正文里找邮箱，跳过 `scheme://用户:口令@主机` 这类 URL userinfo。
+List<String> emailsInText(String text) {
+  if (text.isEmpty) return const [];
+  final lower = text.toLowerCase();
+  final out = <String>[];
+  for (final match in _emailPattern.allMatches(text)) {
+    if (_isUrlUserinfo(lower, match.start, match.end)) continue;
+    out.add(match.group(0)!);
+  }
+  return out;
+}
+
+bool _isUrlUserinfo(String lower, int start, int end) {
+  final scheme = lower.lastIndexOf('://', start);
+  if (scheme < 0) return false;
+  final at = lower.indexOf('@', start);
+  if (at < start || at >= end) return false;
+  final userinfo = lower.substring(scheme + 3, at);
+  if (userinfo.isEmpty) return false;
+  if (userinfo.contains('@') || userinfo.contains('/') || userinfo.contains(RegExp(r'\s'))) {
+    return false;
+  }
+  return true;
+}
+
+/// 只读取备注里已经写明的「邀请时间」。没有这几个字，或日期不成立，就返回空。
+ShownInvite? inviteFromNotes(String? notes) {
+  if (notes == null || notes.trim().isEmpty) return null;
+  final match = _noteInvitePattern.firstMatch(notes);
+  if (match == null) return null;
+  final year = int.tryParse(match.group(1)!);
+  final month = int.tryParse(match.group(2)!);
+  final day = int.tryParse(match.group(3)!);
+  if (year == null || month == null || day == null) return null;
+  final checked = DateTime(year, month, day);
+  if (checked.year != year || checked.month != month || checked.day != day) {
+    return null;
+  }
+  final date = formatIso(checked);
+  final hourRaw = match.group(4);
+  if (hourRaw == null) return ShownInvite(date: date, label: date);
+  final hour = int.tryParse(hourRaw);
+  final minute = int.tryParse(match.group(5)!);
+  if (hour == null || minute == null || hour < 1 || hour > 12 || minute < 0 || minute > 59) {
+    return ShownInvite(date: date, label: date);
+  }
+  final label = match.group(0)!.replaceFirst(RegExp(r'^邀请时间\s*[:：]\s*'), '').trim();
+  if (label.isEmpty) return ShownInvite(date: date, label: date);
+  return ShownInvite(date: date, label: label);
+}
 
 bool isManagedAdminEmail(String email, Iterable<ClaudeTeam> teams) {
   final normalized = normalizeMemberEmail(email);
@@ -261,8 +337,8 @@ List<TeamMember> collectTeamMembers({
   }
 
   for (final team in managed) {
-    for (final match in _emailPattern.allMatches(team.notes)) {
-      addLoose(match.group(0)!);
+    for (final email in emailsInText(team.notes)) {
+      addLoose(email);
     }
   }
 
@@ -297,7 +373,7 @@ TeamMember _buildMember({
   required List<Domain> domains,
   DateTime? from,
 }) {
-  final invitedAt = _inviteFor(
+  final shownInvite = _inviteFor(
     email: email,
     owners: owners,
     joined: joined,
@@ -313,7 +389,8 @@ TeamMember _buildMember({
       expiryBasis: period.basis,
       teamId: owners.single.id,
       joinedSeatId: joined?.id,
-      invitedAt: invitedAt,
+      invitedAt: shownInvite?.date,
+      invitedLabel: shownInvite?.label,
       expiry: period.date,
     );
   }
@@ -326,7 +403,8 @@ TeamMember _buildMember({
       expiryBasis: MemberExpiryBasis.none,
       ambiguousTeamIds: ids,
       joinedSeatId: joined?.id,
-      invitedAt: invitedAt,
+      invitedAt: shownInvite?.date,
+      invitedLabel: shownInvite?.label,
     );
   }
   if (joined != null) {
@@ -340,7 +418,8 @@ TeamMember _buildMember({
           ? MemberExpiryBasis.none
           : MemberExpiryBasis.explicitExternal,
       joinedSeatId: joined.id,
-      invitedAt: invitedAt,
+      invitedAt: shownInvite?.date,
+      invitedLabel: shownInvite?.label,
       expiry: explicit == null ? null : dateOnly(explicit),
     );
   }
@@ -349,11 +428,12 @@ TeamMember _buildMember({
     source: MemberSource.unbound,
     sourceLabel: '未绑定',
     expiryBasis: MemberExpiryBasis.none,
-    invitedAt: invitedAt,
+    invitedAt: shownInvite?.date,
+    invitedLabel: shownInvite?.label,
   );
 }
 
-String? _inviteFor({
+ShownInvite? _inviteFor({
   required String email,
   required List<ClaudeTeam> owners,
   required ClaudeTeam? joined,
@@ -362,11 +442,13 @@ String? _inviteFor({
 }) {
   if (owners.length == 1) {
     final own = decodeInviteMap(owners.single.seatInvitedAt)[email];
-    if (own != null) return own;
+    if (own != null) return ShownInvite(date: own, label: own);
   }
   if (joined != null) {
     final own = canonicalInviteDate(joined.invitedAt);
-    if (own != null) return own;
+    if (own != null) return ShownInvite(date: own, label: own);
+    final fromNotes = inviteFromNotes(joined.notes);
+    if (fromNotes != null) return fromNotes;
   }
   final ranked = <(DateTime, String)>[];
   void consider(DateTime at, String? raw) {
@@ -393,7 +475,8 @@ String? _inviteFor({
     if (byTime != 0) return byTime;
     return a.$2.compareTo(b.$2);
   });
-  return ranked.first.$2;
+  final date = ranked.first.$2;
+  return ShownInvite(date: date, label: date);
 }
 
 TeamMember? memberByEmail(Iterable<TeamMember> members, String email) {

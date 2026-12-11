@@ -359,7 +359,7 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
     }
   }
   for (final e in data.members) {
-    if (hit([e.email, e.sourceLabel, e.invitedAt])) {
+    if (hit([e.email, e.sourceLabel, e.inviteText])) {
       out.add(
         _Hit(
           e.email,

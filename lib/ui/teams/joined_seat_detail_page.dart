@@ -107,7 +107,7 @@ class JoinedSeatDetailPage extends ConsumerWidget {
                 member.sourceLabel,
                 onTap: team == null ? null : () => context.push('/teams/${team.id}'),
               ),
-              if (member.invitedAt != null) KvRow('邀请时间', member.invitedAt!),
+              if (member.inviteText != null) KvRow('邀请时间', member.inviteText!),
               if (joined != null &&
                   member.source == MemberSource.managedTeam &&
                   joined.workspaceName.trim().isNotEmpty)
