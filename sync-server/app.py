@@ -325,7 +325,67 @@ def _normalize_payload(con: sqlite3.Connection, entity: str, payload: dict[str, 
         while emails and not str(emails[-1]).strip():
             emails.pop()
         data["seatEmails"] = emails
+        _keep_invite_fields(data, entity)
+    elif entity == "domain":
+        _keep_invite_fields(data, entity)
     return data
+
+
+def _invite_map(raw: Any) -> dict[str, str]:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, str] = {}
+    for key, value in raw.items():
+        email = str(key).strip().lower()
+        if "@" not in email:
+            continue
+        text = "" if value is None else str(value).strip()
+        if len(text) >= 10:
+            text = text[:10]
+        if len(text) == 10 and text[4] == "-" and text[7] == "-":
+            out[email] = text
+    return out
+
+
+def _invite_date(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if len(text) >= 10:
+        text = text[:10]
+    if len(text) == 10 and text[4] == "-" and text[7] == "-":
+        return text
+    return None
+
+
+def _keep_invite_fields(data: dict[str, Any], entity: str) -> None:
+    """只在请求带了这些字段时规范化，缺省时不要写成空对象，避免部分更新把邀请日清掉。"""
+    if entity == "claudeTeam":
+        if "seatInvitedAt" in data:
+            data["seatInvitedAt"] = _invite_map(data.get("seatInvitedAt"))
+        if "notedMemberInvites" in data:
+            data["notedMemberInvites"] = _invite_map(data.get("notedMemberInvites"))
+        if "invitedAt" in data:
+            data["invitedAt"] = _invite_date(data.get("invitedAt"))
+    elif entity == "domain" and "mailboxInvites" in data:
+        data["mailboxInvites"] = _invite_map(data.get("mailboxInvites"))
+
+
+_PRESERVE_IF_ABSENT = {
+    "claudeTeam": ("seatInvitedAt", "notedMemberInvites", "invitedAt"),
+    "domain": ("mailboxInvites",),
+}
+
+
+def _preserve_member_fields(entity: str, incoming: dict[str, Any], existing_data: dict[str, Any]) -> None:
+    for key in _PRESERVE_IF_ABSENT.get(entity, ()):
+        if key not in incoming and key in existing_data:
+            incoming[key] = existing_data[key]
 
 
 def _upsert(
@@ -380,6 +440,8 @@ async def sync_all(request: Request):
             data = item.get("data") if isinstance(item.get("data"), dict) else {}
             data = _normalize_payload(con, entity, data)
             existing = _get_by_guid(con, guid)
+            if existing is not None and not deleted:
+                _preserve_member_fields(entity, data, json.loads(existing["data"] or "{}"))
             if existing is None:
                 _upsert(con, guid=guid, entity=entity, data=data, updated_at=ts, deleted=deleted)
                 created += 1

@@ -175,7 +175,7 @@ class _DashboardBody extends StatelessWidget {
                 ),
                 _Inv(
                   '我的子号',
-                  data.joinedSeats.length,
+                  data.members.length,
                   '/joined',
                   Icons.person_outline,
                 ),

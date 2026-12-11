@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/members.dart';
 import '../../core/seats.dart';
 import '../../providers.dart';
 import '../widgets/empty_state.dart';
@@ -46,12 +47,13 @@ class TeamSeatsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               itemCount: emails.length,
               itemBuilder: (context, i) {
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(emails[i], style: Theme.of(context).textTheme.bodyLarge),
-                  ),
+                final email = emails[i];
+                final member = memberByEmail(snap.members, email);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(email),
+                  trailing: member == null ? null : const Icon(Icons.chevron_right),
+                  onTap: member == null ? null : () => context.push(memberPath(email)),
                 );
               },
             ),

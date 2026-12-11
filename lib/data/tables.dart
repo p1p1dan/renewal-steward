@@ -136,6 +136,8 @@ class Domains extends Table {
   TextColumn get mailboxEmails => text().withDefault(const Constant('[]'))();
   TextColumn get mailNotes => text().withDefault(const Constant(''))();
   TextColumn get registryStatus => text().withDefault(const Constant(''))();
+  /// 已知邮箱的邀请日，键是小写邮箱，值是 yyyy-MM-dd。不是团队归属。
+  TextColumn get mailboxInvites => text().withDefault(const Constant('{}'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get isDemo => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
@@ -179,6 +181,12 @@ class ClaudeTeams extends Table {
   TextColumn get status => text().withDefault(const Constant('active'))();
   /// 我的子号：以成员身份加入、管理员不在本应用管理。
   BoolColumn get isJoinedSeat => boolean().withDefault(const Constant(false))();
+  /// 席位邮箱 → 邀请日（yyyy-MM-dd）。只注解 seatEmails 里的成员，不另建记录。
+  TextColumn get seatInvitedAt => text().withDefault(const Constant('{}'))();
+  /// 外部成员这条记录自己的邀请日。
+  TextColumn get invitedAt => text().nullable()();
+  /// 备注里提到、但还没确认为席位的邮箱的邀请日。不表示属于这个管理员。
+  TextColumn get notedMemberInvites => text().withDefault(const Constant('{}'))();
   /// 工作区名称；子号用这个辨识加入的团队，管理员账户可留空。
   TextColumn get workspaceName => text().withDefault(const Constant(''))();
   IntColumn get premiumSeatCount => integer().withDefault(const Constant(0))();

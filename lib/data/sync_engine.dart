@@ -4,6 +4,7 @@ import '../core/clock.dart';
 import '../core/enums.dart';
 import '../core/lww.dart';
 import '../core/mailboxes.dart';
+import '../core/members.dart';
 import '../core/seats.dart';
 import 'app_database.dart';
 import 'repository.dart';
@@ -145,6 +146,7 @@ List<SyncRecord> buildSyncRecords(
       'mailboxEmails': [for (final m in decodeMailboxEmails(e.mailboxEmails)) m.toJson()],
       'mailNotes': e.mailNotes,
       'registryStatus': e.registryStatus,
+      'mailboxInvites': decodeInviteMap(e.mailboxInvites),
       'notes': e.notes,
       'isDemo': e.isDemo,
       'createdAt': toUtcIso(e.createdAt),
@@ -187,6 +189,9 @@ List<SyncRecord> buildSyncRecords(
       'workspaceName': e.workspaceName,
       'premiumSeatCount': e.premiumSeatCount,
       'standardSeatCount': e.standardSeatCount,
+      'seatInvitedAt': decodeInviteMap(e.seatInvitedAt),
+      'invitedAt': e.invitedAt,
+      'notedMemberInvites': decodeInviteMap(e.notedMemberInvites),
       'isDemo': e.isDemo,
       'createdAt': toUtcIso(e.createdAt),
     });
@@ -595,6 +600,9 @@ class SyncEngine {
             mailboxEmails: _asMailboxes(d['mailboxEmails']),
             mailNotes: d['mailNotes'] as String? ?? '',
             registryStatus: d['registryStatus'] as String? ?? '',
+            mailboxInvites: d.containsKey('mailboxInvites')
+                ? inviteMapFromDynamic(d['mailboxInvites'])
+                : null,
             notes: notes,
             isDemo: isDemo,
             guid: rec.guid,
@@ -618,6 +626,9 @@ class SyncEngine {
           mailboxEmails: _asMailboxes(d['mailboxEmails']),
           mailNotes: d['mailNotes'] as String? ?? '',
           registryStatus: d['registryStatus'] as String? ?? '',
+          mailboxInvites: d.containsKey('mailboxInvites')
+              ? inviteMapFromDynamic(d['mailboxInvites'])
+              : null,
           notes: notes,
           updatedAt: rec.updatedAt,
         );
@@ -671,6 +682,13 @@ class SyncEngine {
         final existing = await _byGuid(repo.db.claudeTeams, rec.guid);
         final hasEmails = d.containsKey('seatEmails');
         final emails = hasEmails ? _emailsOf(d['seatEmails']) : null;
+        final seatInvitedAt = d.containsKey('seatInvitedAt')
+            ? inviteMapFromDynamic(d['seatInvitedAt'])
+            : null;
+        final notedMemberInvites = d.containsKey('notedMemberInvites')
+            ? inviteMapFromDynamic(d['notedMemberInvites'])
+            : null;
+        final updateInvitedAt = d.containsKey('invitedAt');
         if (existing == null) {
           return repo.addClaudeTeam(
             account: d['account'] as String? ?? '',
@@ -691,6 +709,9 @@ class SyncEngine {
             workspaceName: d['workspaceName'] as String? ?? '',
             premiumSeatCount: _asInt(d['premiumSeatCount']) ?? 0,
             standardSeatCount: _asInt(d['standardSeatCount']) ?? 0,
+            seatInvitedAt: seatInvitedAt,
+            invitedAt: updateInvitedAt ? canonicalInviteDate(d['invitedAt']) : null,
+            notedMemberInvites: notedMemberInvites,
             isDemo: isDemo,
             guid: rec.guid,
             createdAt: created,
@@ -717,6 +738,10 @@ class SyncEngine {
           workspaceName: d['workspaceName'] as String?,
           premiumSeatCount: _asInt(d['premiumSeatCount']),
           standardSeatCount: _asInt(d['standardSeatCount']),
+          seatInvitedAt: seatInvitedAt,
+          invitedAt: updateInvitedAt ? canonicalInviteDate(d['invitedAt']) : null,
+          updateInvitedAt: updateInvitedAt,
+          notedMemberInvites: notedMemberInvites,
           updatedAt: rec.updatedAt,
         );
         return existing;

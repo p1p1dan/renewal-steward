@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../core/clock.dart';
 import '../core/enums.dart';
 import '../core/mailboxes.dart';
+import '../core/members.dart';
 import '../core/seats.dart';
 import 'app_database.dart';
 import 'repository.dart';
@@ -171,6 +172,7 @@ Future<int> importBackup(
         mailboxEmails: _asMailboxes(r['mailboxEmails']),
         mailNotes: r['mailNotes'] as String? ?? '',
         registryStatus: r['registryStatus'] as String? ?? '',
+        mailboxInvites: inviteMapFromDynamic(r['mailboxInvites']),
         notes: r['notes'] as String? ?? '',
         isDemo: r['isDemo'] == true,
         createdAt: _asDateTime(r['createdAt']),
@@ -239,6 +241,9 @@ Future<int> importBackup(
         workspaceName: r['workspaceName'] as String? ?? '',
         premiumSeatCount: _asInt(r['premiumSeatCount']) ?? 0,
         standardSeatCount: _asInt(r['standardSeatCount']) ?? 0,
+        seatInvitedAt: inviteMapFromDynamic(r['seatInvitedAt']),
+        invitedAt: canonicalInviteDate(r['invitedAt']),
+        notedMemberInvites: inviteMapFromDynamic(r['notedMemberInvites']),
         isDemo: r['isDemo'] == true,
         createdAt: _asDateTime(r['createdAt']),
         updatedAt: _asDateTime(r['updatedAt']),
@@ -464,6 +469,7 @@ Map<String, dynamic> _domain(Domain e) => {
   'mailboxEmails': [for (final m in decodeMailboxEmails(e.mailboxEmails)) m.toJson()],
   'mailNotes': e.mailNotes,
   'registryStatus': e.registryStatus,
+  'mailboxInvites': decodeInviteMap(e.mailboxInvites),
   'notes': e.notes,
   'isDemo': e.isDemo,
   'createdAt': toUtcIso(e.createdAt),
@@ -491,6 +497,9 @@ Map<String, dynamic> _team(ClaudeTeam e) => {
   'workspaceName': e.workspaceName,
   'premiumSeatCount': e.premiumSeatCount,
   'standardSeatCount': e.standardSeatCount,
+  'seatInvitedAt': decodeInviteMap(e.seatInvitedAt),
+  'invitedAt': e.invitedAt,
+  'notedMemberInvites': decodeInviteMap(e.notedMemberInvites),
   'isDemo': e.isDemo,
   'createdAt': toUtcIso(e.createdAt),
   'updatedAt': toUtcIso(e.updatedAt),

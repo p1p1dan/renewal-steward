@@ -207,7 +207,7 @@ class _LedgerEditPageState extends ConsumerState<LedgerEditPage> {
           linkItems = [
             for (final e in snap.managedTeams) (e.id, e.account),
             for (final e in snap.joinedSeats)
-              (e.id, '加入的席位 ${e.workspaceName.trim().isEmpty ? e.account : e.workspaceName}'),
+              (e.id, '成员 ${e.workspaceName.trim().isEmpty ? e.account : e.workspaceName}'),
           ];
         case ResourceType.subscription:
           linkItems = [for (final e in snap.subscriptions) (e.id, e.name)];

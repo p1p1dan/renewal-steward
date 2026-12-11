@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../core/fx.dart';
+import '../../core/members.dart';
 import '../../data/repository.dart';
 import '../../providers.dart';
 import '../../theme/app_theme.dart';
@@ -91,7 +92,7 @@ class _AssetsHubPageState extends ConsumerState<AssetsHubPage> {
           const SizedBox(height: 4),
           _TeamEntries(
             teamCount: data.managedTeams.length,
-            joinedCount: data.joinedSeats.length,
+            joinedCount: data.members.length,
           ),
           const SizedBox(height: 16),
           SectionHeader('其他资源'),
@@ -150,7 +151,7 @@ class _TeamEntries extends StatelessWidget {
         );
         final joined = _EntryCard(
           title: '我的子号',
-          subtitle: '以成员加入的席位',
+          subtitle: '团队里的成员',
           count: joinedCount,
           icon: Icons.person_outline,
           onTap: () => context.push('/joined'),
@@ -357,18 +358,14 @@ List<_Hit> _searchAll(InventorySnapshot data, String q) {
       );
     }
   }
-  for (final e in data.joinedSeats) {
-    if (hit([e.account, e.workspaceName, e.notes])) {
+  for (final e in data.members) {
+    if (hit([e.email, e.sourceLabel, e.inviteText])) {
       out.add(
         _Hit(
-          e.account,
-          e.workspaceName.trim().isEmpty ? '我的子号' : '我的子号 · ${e.workspaceName.trim()}',
-          resolvedExpiry(
-            expiryDate: e.expiryDate,
-            openedOn: e.openedOn,
-            billingCycle: e.billingCycle,
-          ),
-          '/joined/${e.id}',
+          e.email,
+          e.isUnbound ? '我的子号 · 未绑定' : '我的子号 · ${e.sourceLabel}',
+          e.expiry,
+          memberPath(e.email),
         ),
       );
     }

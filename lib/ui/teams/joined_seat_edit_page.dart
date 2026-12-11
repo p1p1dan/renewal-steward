@@ -23,6 +23,7 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
   final _workspace = TextEditingController();
   final _notes = TextEditingController();
   DateTime? _expiry;
+  DateTime? _invited;
   var _ready = false;
   String? _emailError;
   bool get _isNew => widget.id == null;
@@ -38,6 +39,7 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
           _workspace.text = e.workspaceName;
           _notes.text = e.notes;
           _expiry = parseIsoDate(e.expiryDate);
+          _invited = parseIsoDate(e.invitedAt);
         }
       }
       setState(() => _ready = true);
@@ -60,6 +62,7 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
     }
     final repo = ref.read(repositoryProvider);
     final expiry = _expiry == null ? null : formatIso(_expiry!);
+    final invited = _invited == null ? null : formatIso(_invited!);
     if (_isNew) {
       await repo.addClaudeTeam(
         account: email,
@@ -68,10 +71,12 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
         workspaceName: _workspace.text,
         notes: _notes.text,
         expiryDate: expiry,
+        invitedAt: invited,
         isJoinedSeat: true,
         premiumSeatCount: 0,
         standardSeatCount: 0,
       );
+      await repo.setMemberInvitedAt(email: email, invitedAt: invited);
     } else {
       final existing = ref.read(snapshotProvider).asData?.value.teamById(widget.id!);
       if (existing == null) return;
@@ -95,7 +100,10 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
         workspaceName: _workspace.text,
         premiumSeatCount: existing.premiumSeatCount,
         standardSeatCount: existing.standardSeatCount,
+        updateInvitedAt: true,
+        invitedAt: invited,
       );
+      await repo.setMemberInvitedAt(email: email, invitedAt: invited);
     }
     if (mounted) {
       showToast(context, '已保存');
@@ -130,8 +138,18 @@ class _JoinedSeatEditPageState extends ConsumerState<JoinedSeatEditPage> {
               ),
             const FieldLabel('工作区名称'),
             AppTextField(controller: _workspace, hint: '能确定的工作区或团队名称'),
+            const FieldLabel('邀请时间'),
+            DatePickerField(
+              value: _invited,
+              hint: '被邀请的日期',
+              onChanged: (d) => setState(() => _invited = d),
+            ),
             const FieldLabel('到期日（可选）'),
             DatePickerField(value: _expiry, onChanged: (d) => setState(() => _expiry = d)),
+            Text(
+              '到期日只在你亲手填写时显示。管理员不在本应用里时，不会按 30 天编造到期日。',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const FieldLabel('备注'),
             AppTextField(controller: _notes, maxLines: 3),
             const SizedBox(height: 12),

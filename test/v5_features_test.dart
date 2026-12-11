@@ -68,7 +68,7 @@ void main() {
     expect(billables.single.fee, 100);
 
     final upcoming = collectUpcoming(snap, windowDays: 14, from: DateTime(2026, 12, 1));
-    expect(upcoming.any((e) => e.subtitle == '加入的席位'), isTrue);
+    expect(upcoming.any((e) => e.subtitle == '成员'), isTrue);
 
     final summary = summarizeLedger(
       snap.ledger,

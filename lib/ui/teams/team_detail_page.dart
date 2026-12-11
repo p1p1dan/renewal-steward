@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/card_mask.dart';
 import '../../core/dates.dart';
 import '../../core/enums.dart';
+import '../../core/members.dart';
 import '../../core/money.dart';
 import '../../core/seats.dart';
 import '../../providers.dart';
@@ -140,20 +141,29 @@ class TeamDetailPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 4),
-          if (emails.isEmpty)
-            Text(
-              '还没有登记成员邮箱。你自己管理的团队成员列在这里，不会出现在「我的子号」。',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.of(context).muted,
-              ),
-            )
-          else
+          Text(
+            emails.isEmpty
+                ? '还没有登记成员邮箱。填在这里的成员会同时出现在「我的子号」。'
+                : '这里的成员和「我的子号」是同一份席位关系。',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.of(context).muted,
+            ),
+          ),
+          if (emails.isNotEmpty) ...[
+            const SizedBox(height: 8),
             DetailCard(
               children: [
                 for (var i = 0; i < emails.length; i++)
-                  KvRow('成员 ${i + 1}', emails[i]),
+                  KvRow(
+                    '成员 ${i + 1}',
+                    emails[i],
+                    onTap: memberByEmail(snap.members, emails[i]) == null
+                        ? null
+                        : () => context.push(memberPath(emails[i])),
+                  ),
               ],
             ),
+          ],
           if (e.notes.trim().isNotEmpty) ...[
             const SizedBox(height: 16),
             KvRow('备注', e.notes),

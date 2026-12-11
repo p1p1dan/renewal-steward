@@ -1805,6 +1805,18 @@ class $DomainsTable extends Domains with TableInfo<$DomainsTable, Domain> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _mailboxInvitesMeta = const VerificationMeta(
+    'mailboxInvites',
+  );
+  @override
+  late final GeneratedColumn<String> mailboxInvites = GeneratedColumn<String>(
+    'mailbox_invites',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -1868,6 +1880,7 @@ class $DomainsTable extends Domains with TableInfo<$DomainsTable, Domain> {
     mailboxEmails,
     mailNotes,
     registryStatus,
+    mailboxInvites,
     notes,
     isDemo,
     createdAt,
@@ -2001,6 +2014,15 @@ class $DomainsTable extends Domains with TableInfo<$DomainsTable, Domain> {
         ),
       );
     }
+    if (data.containsKey('mailbox_invites')) {
+      context.handle(
+        _mailboxInvitesMeta,
+        mailboxInvites.isAcceptableOrUnknown(
+          data['mailbox_invites']!,
+          _mailboxInvitesMeta,
+        ),
+      );
+    }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
@@ -2102,6 +2124,10 @@ class $DomainsTable extends Domains with TableInfo<$DomainsTable, Domain> {
         DriftSqlType.string,
         data['${effectivePrefix}registry_status'],
       )!,
+      mailboxInvites: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mailbox_invites'],
+      )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -2144,6 +2170,9 @@ class Domain extends DataClass implements Insertable<Domain> {
   final String mailboxEmails;
   final String mailNotes;
   final String registryStatus;
+
+  /// 已知邮箱的邀请日，键是小写邮箱，值是 yyyy-MM-dd。不是团队归属。
+  final String mailboxInvites;
   final String notes;
   final bool isDemo;
   final DateTime createdAt;
@@ -2165,6 +2194,7 @@ class Domain extends DataClass implements Insertable<Domain> {
     required this.mailboxEmails,
     required this.mailNotes,
     required this.registryStatus,
+    required this.mailboxInvites,
     required this.notes,
     required this.isDemo,
     required this.createdAt,
@@ -2201,6 +2231,7 @@ class Domain extends DataClass implements Insertable<Domain> {
     map['mailbox_emails'] = Variable<String>(mailboxEmails);
     map['mail_notes'] = Variable<String>(mailNotes);
     map['registry_status'] = Variable<String>(registryStatus);
+    map['mailbox_invites'] = Variable<String>(mailboxInvites);
     map['notes'] = Variable<String>(notes);
     map['is_demo'] = Variable<bool>(isDemo);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -2236,6 +2267,7 @@ class Domain extends DataClass implements Insertable<Domain> {
       mailboxEmails: Value(mailboxEmails),
       mailNotes: Value(mailNotes),
       registryStatus: Value(registryStatus),
+      mailboxInvites: Value(mailboxInvites),
       notes: Value(notes),
       isDemo: Value(isDemo),
       createdAt: Value(createdAt),
@@ -2265,6 +2297,7 @@ class Domain extends DataClass implements Insertable<Domain> {
       mailboxEmails: serializer.fromJson<String>(json['mailboxEmails']),
       mailNotes: serializer.fromJson<String>(json['mailNotes']),
       registryStatus: serializer.fromJson<String>(json['registryStatus']),
+      mailboxInvites: serializer.fromJson<String>(json['mailboxInvites']),
       notes: serializer.fromJson<String>(json['notes']),
       isDemo: serializer.fromJson<bool>(json['isDemo']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2291,6 +2324,7 @@ class Domain extends DataClass implements Insertable<Domain> {
       'mailboxEmails': serializer.toJson<String>(mailboxEmails),
       'mailNotes': serializer.toJson<String>(mailNotes),
       'registryStatus': serializer.toJson<String>(registryStatus),
+      'mailboxInvites': serializer.toJson<String>(mailboxInvites),
       'notes': serializer.toJson<String>(notes),
       'isDemo': serializer.toJson<bool>(isDemo),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2315,6 +2349,7 @@ class Domain extends DataClass implements Insertable<Domain> {
     String? mailboxEmails,
     String? mailNotes,
     String? registryStatus,
+    String? mailboxInvites,
     String? notes,
     bool? isDemo,
     DateTime? createdAt,
@@ -2336,6 +2371,7 @@ class Domain extends DataClass implements Insertable<Domain> {
     mailboxEmails: mailboxEmails ?? this.mailboxEmails,
     mailNotes: mailNotes ?? this.mailNotes,
     registryStatus: registryStatus ?? this.registryStatus,
+    mailboxInvites: mailboxInvites ?? this.mailboxInvites,
     notes: notes ?? this.notes,
     isDemo: isDemo ?? this.isDemo,
     createdAt: createdAt ?? this.createdAt,
@@ -2375,6 +2411,9 @@ class Domain extends DataClass implements Insertable<Domain> {
       registryStatus: data.registryStatus.present
           ? data.registryStatus.value
           : this.registryStatus,
+      mailboxInvites: data.mailboxInvites.present
+          ? data.mailboxInvites.value
+          : this.mailboxInvites,
       notes: data.notes.present ? data.notes.value : this.notes,
       isDemo: data.isDemo.present ? data.isDemo.value : this.isDemo,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -2401,6 +2440,7 @@ class Domain extends DataClass implements Insertable<Domain> {
           ..write('mailboxEmails: $mailboxEmails, ')
           ..write('mailNotes: $mailNotes, ')
           ..write('registryStatus: $registryStatus, ')
+          ..write('mailboxInvites: $mailboxInvites, ')
           ..write('notes: $notes, ')
           ..write('isDemo: $isDemo, ')
           ..write('createdAt: $createdAt, ')
@@ -2410,7 +2450,7 @@ class Domain extends DataClass implements Insertable<Domain> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     guid,
     name,
@@ -2427,11 +2467,12 @@ class Domain extends DataClass implements Insertable<Domain> {
     mailboxEmails,
     mailNotes,
     registryStatus,
+    mailboxInvites,
     notes,
     isDemo,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2452,6 +2493,7 @@ class Domain extends DataClass implements Insertable<Domain> {
           other.mailboxEmails == this.mailboxEmails &&
           other.mailNotes == this.mailNotes &&
           other.registryStatus == this.registryStatus &&
+          other.mailboxInvites == this.mailboxInvites &&
           other.notes == this.notes &&
           other.isDemo == this.isDemo &&
           other.createdAt == this.createdAt &&
@@ -2475,6 +2517,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
   final Value<String> mailboxEmails;
   final Value<String> mailNotes;
   final Value<String> registryStatus;
+  final Value<String> mailboxInvites;
   final Value<String> notes;
   final Value<bool> isDemo;
   final Value<DateTime> createdAt;
@@ -2496,6 +2539,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
     this.mailboxEmails = const Value.absent(),
     this.mailNotes = const Value.absent(),
     this.registryStatus = const Value.absent(),
+    this.mailboxInvites = const Value.absent(),
     this.notes = const Value.absent(),
     this.isDemo = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2518,6 +2562,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
     this.mailboxEmails = const Value.absent(),
     this.mailNotes = const Value.absent(),
     this.registryStatus = const Value.absent(),
+    this.mailboxInvites = const Value.absent(),
     this.notes = const Value.absent(),
     this.isDemo = const Value.absent(),
     required DateTime createdAt,
@@ -2542,6 +2587,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
     Expression<String>? mailboxEmails,
     Expression<String>? mailNotes,
     Expression<String>? registryStatus,
+    Expression<String>? mailboxInvites,
     Expression<String>? notes,
     Expression<bool>? isDemo,
     Expression<DateTime>? createdAt,
@@ -2564,6 +2610,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
       if (mailboxEmails != null) 'mailbox_emails': mailboxEmails,
       if (mailNotes != null) 'mail_notes': mailNotes,
       if (registryStatus != null) 'registry_status': registryStatus,
+      if (mailboxInvites != null) 'mailbox_invites': mailboxInvites,
       if (notes != null) 'notes': notes,
       if (isDemo != null) 'is_demo': isDemo,
       if (createdAt != null) 'created_at': createdAt,
@@ -2588,6 +2635,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
     Value<String>? mailboxEmails,
     Value<String>? mailNotes,
     Value<String>? registryStatus,
+    Value<String>? mailboxInvites,
     Value<String>? notes,
     Value<bool>? isDemo,
     Value<DateTime>? createdAt,
@@ -2610,6 +2658,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
       mailboxEmails: mailboxEmails ?? this.mailboxEmails,
       mailNotes: mailNotes ?? this.mailNotes,
       registryStatus: registryStatus ?? this.registryStatus,
+      mailboxInvites: mailboxInvites ?? this.mailboxInvites,
       notes: notes ?? this.notes,
       isDemo: isDemo ?? this.isDemo,
       createdAt: createdAt ?? this.createdAt,
@@ -2668,6 +2717,9 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
     if (registryStatus.present) {
       map['registry_status'] = Variable<String>(registryStatus.value);
     }
+    if (mailboxInvites.present) {
+      map['mailbox_invites'] = Variable<String>(mailboxInvites.value);
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -2702,6 +2754,7 @@ class DomainsCompanion extends UpdateCompanion<Domain> {
           ..write('mailboxEmails: $mailboxEmails, ')
           ..write('mailNotes: $mailNotes, ')
           ..write('registryStatus: $registryStatus, ')
+          ..write('mailboxInvites: $mailboxInvites, ')
           ..write('notes: $notes, ')
           ..write('isDemo: $isDemo, ')
           ..write('createdAt: $createdAt, ')
@@ -4923,6 +4976,41 @@ class $ClaudeTeamsTable extends ClaudeTeams
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _seatInvitedAtMeta = const VerificationMeta(
+    'seatInvitedAt',
+  );
+  @override
+  late final GeneratedColumn<String> seatInvitedAt = GeneratedColumn<String>(
+    'seat_invited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _invitedAtMeta = const VerificationMeta(
+    'invitedAt',
+  );
+  @override
+  late final GeneratedColumn<String> invitedAt = GeneratedColumn<String>(
+    'invited_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notedMemberInvitesMeta =
+      const VerificationMeta('notedMemberInvites');
+  @override
+  late final GeneratedColumn<String> notedMemberInvites =
+      GeneratedColumn<String>(
+        'noted_member_invites',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
   static const VerificationMeta _workspaceNameMeta = const VerificationMeta(
     'workspaceName',
   );
@@ -5013,6 +5101,9 @@ class $ClaudeTeamsTable extends ClaudeTeams
     notes,
     status,
     isJoinedSeat,
+    seatInvitedAt,
+    invitedAt,
+    notedMemberInvites,
     workspaceName,
     premiumSeatCount,
     standardSeatCount,
@@ -5148,6 +5239,30 @@ class $ClaudeTeamsTable extends ClaudeTeams
         ),
       );
     }
+    if (data.containsKey('seat_invited_at')) {
+      context.handle(
+        _seatInvitedAtMeta,
+        seatInvitedAt.isAcceptableOrUnknown(
+          data['seat_invited_at']!,
+          _seatInvitedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('invited_at')) {
+      context.handle(
+        _invitedAtMeta,
+        invitedAt.isAcceptableOrUnknown(data['invited_at']!, _invitedAtMeta),
+      );
+    }
+    if (data.containsKey('noted_member_invites')) {
+      context.handle(
+        _notedMemberInvitesMeta,
+        notedMemberInvites.isAcceptableOrUnknown(
+          data['noted_member_invites']!,
+          _notedMemberInvitesMeta,
+        ),
+      );
+    }
     if (data.containsKey('workspace_name')) {
       context.handle(
         _workspaceNameMeta,
@@ -5274,6 +5389,18 @@ class $ClaudeTeamsTable extends ClaudeTeams
         DriftSqlType.bool,
         data['${effectivePrefix}is_joined_seat'],
       )!,
+      seatInvitedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seat_invited_at'],
+      )!,
+      invitedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}invited_at'],
+      ),
+      notedMemberInvites: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}noted_member_invites'],
+      )!,
       workspaceName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}workspace_name'],
@@ -5327,10 +5454,19 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
   final String notes;
   final String status;
 
-  /// 我加入的席位：管理员账户不在本应用管理。
+  /// 我的子号：以成员身份加入、管理员不在本应用管理。
   final bool isJoinedSeat;
 
-  /// 工作区名称；加入的席位用这个辨识，管理员账户可留空。
+  /// 席位邮箱 → 邀请日（yyyy-MM-dd）。只注解 seatEmails 里的成员，不另建记录。
+  final String seatInvitedAt;
+
+  /// 外部成员这条记录自己的邀请日。
+  final String? invitedAt;
+
+  /// 备注里提到、但还没确认为席位的邮箱的邀请日。不表示属于这个管理员。
+  final String notedMemberInvites;
+
+  /// 工作区名称；子号用这个辨识加入的团队，管理员账户可留空。
   final String workspaceName;
   final int premiumSeatCount;
   final int standardSeatCount;
@@ -5355,6 +5491,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
     required this.notes,
     required this.status,
     required this.isJoinedSeat,
+    required this.seatInvitedAt,
+    this.invitedAt,
+    required this.notedMemberInvites,
     required this.workspaceName,
     required this.premiumSeatCount,
     required this.standardSeatCount,
@@ -5396,6 +5535,11 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
     map['notes'] = Variable<String>(notes);
     map['status'] = Variable<String>(status);
     map['is_joined_seat'] = Variable<bool>(isJoinedSeat);
+    map['seat_invited_at'] = Variable<String>(seatInvitedAt);
+    if (!nullToAbsent || invitedAt != null) {
+      map['invited_at'] = Variable<String>(invitedAt);
+    }
+    map['noted_member_invites'] = Variable<String>(notedMemberInvites);
     map['workspace_name'] = Variable<String>(workspaceName);
     map['premium_seat_count'] = Variable<int>(premiumSeatCount);
     map['standard_seat_count'] = Variable<int>(standardSeatCount);
@@ -5436,6 +5580,11 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
       notes: Value(notes),
       status: Value(status),
       isJoinedSeat: Value(isJoinedSeat),
+      seatInvitedAt: Value(seatInvitedAt),
+      invitedAt: invitedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invitedAt),
+      notedMemberInvites: Value(notedMemberInvites),
       workspaceName: Value(workspaceName),
       premiumSeatCount: Value(premiumSeatCount),
       standardSeatCount: Value(standardSeatCount),
@@ -5470,6 +5619,11 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
       notes: serializer.fromJson<String>(json['notes']),
       status: serializer.fromJson<String>(json['status']),
       isJoinedSeat: serializer.fromJson<bool>(json['isJoinedSeat']),
+      seatInvitedAt: serializer.fromJson<String>(json['seatInvitedAt']),
+      invitedAt: serializer.fromJson<String?>(json['invitedAt']),
+      notedMemberInvites: serializer.fromJson<String>(
+        json['notedMemberInvites'],
+      ),
       workspaceName: serializer.fromJson<String>(json['workspaceName']),
       premiumSeatCount: serializer.fromJson<int>(json['premiumSeatCount']),
       standardSeatCount: serializer.fromJson<int>(json['standardSeatCount']),
@@ -5499,6 +5653,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
       'notes': serializer.toJson<String>(notes),
       'status': serializer.toJson<String>(status),
       'isJoinedSeat': serializer.toJson<bool>(isJoinedSeat),
+      'seatInvitedAt': serializer.toJson<String>(seatInvitedAt),
+      'invitedAt': serializer.toJson<String?>(invitedAt),
+      'notedMemberInvites': serializer.toJson<String>(notedMemberInvites),
       'workspaceName': serializer.toJson<String>(workspaceName),
       'premiumSeatCount': serializer.toJson<int>(premiumSeatCount),
       'standardSeatCount': serializer.toJson<int>(standardSeatCount),
@@ -5526,6 +5683,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
     String? notes,
     String? status,
     bool? isJoinedSeat,
+    String? seatInvitedAt,
+    Value<String?> invitedAt = const Value.absent(),
+    String? notedMemberInvites,
     String? workspaceName,
     int? premiumSeatCount,
     int? standardSeatCount,
@@ -5552,6 +5712,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
     notes: notes ?? this.notes,
     status: status ?? this.status,
     isJoinedSeat: isJoinedSeat ?? this.isJoinedSeat,
+    seatInvitedAt: seatInvitedAt ?? this.seatInvitedAt,
+    invitedAt: invitedAt.present ? invitedAt.value : this.invitedAt,
+    notedMemberInvites: notedMemberInvites ?? this.notedMemberInvites,
     workspaceName: workspaceName ?? this.workspaceName,
     premiumSeatCount: premiumSeatCount ?? this.premiumSeatCount,
     standardSeatCount: standardSeatCount ?? this.standardSeatCount,
@@ -5592,6 +5755,13 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
       isJoinedSeat: data.isJoinedSeat.present
           ? data.isJoinedSeat.value
           : this.isJoinedSeat,
+      seatInvitedAt: data.seatInvitedAt.present
+          ? data.seatInvitedAt.value
+          : this.seatInvitedAt,
+      invitedAt: data.invitedAt.present ? data.invitedAt.value : this.invitedAt,
+      notedMemberInvites: data.notedMemberInvites.present
+          ? data.notedMemberInvites.value
+          : this.notedMemberInvites,
       workspaceName: data.workspaceName.present
           ? data.workspaceName.value
           : this.workspaceName,
@@ -5627,6 +5797,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('isJoinedSeat: $isJoinedSeat, ')
+          ..write('seatInvitedAt: $seatInvitedAt, ')
+          ..write('invitedAt: $invitedAt, ')
+          ..write('notedMemberInvites: $notedMemberInvites, ')
           ..write('workspaceName: $workspaceName, ')
           ..write('premiumSeatCount: $premiumSeatCount, ')
           ..write('standardSeatCount: $standardSeatCount, ')
@@ -5656,6 +5829,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
     notes,
     status,
     isJoinedSeat,
+    seatInvitedAt,
+    invitedAt,
+    notedMemberInvites,
     workspaceName,
     premiumSeatCount,
     standardSeatCount,
@@ -5684,6 +5860,9 @@ class ClaudeTeam extends DataClass implements Insertable<ClaudeTeam> {
           other.notes == this.notes &&
           other.status == this.status &&
           other.isJoinedSeat == this.isJoinedSeat &&
+          other.seatInvitedAt == this.seatInvitedAt &&
+          other.invitedAt == this.invitedAt &&
+          other.notedMemberInvites == this.notedMemberInvites &&
           other.workspaceName == this.workspaceName &&
           other.premiumSeatCount == this.premiumSeatCount &&
           other.standardSeatCount == this.standardSeatCount &&
@@ -5710,6 +5889,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
   final Value<String> notes;
   final Value<String> status;
   final Value<bool> isJoinedSeat;
+  final Value<String> seatInvitedAt;
+  final Value<String?> invitedAt;
+  final Value<String> notedMemberInvites;
   final Value<String> workspaceName;
   final Value<int> premiumSeatCount;
   final Value<int> standardSeatCount;
@@ -5734,6 +5916,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.isJoinedSeat = const Value.absent(),
+    this.seatInvitedAt = const Value.absent(),
+    this.invitedAt = const Value.absent(),
+    this.notedMemberInvites = const Value.absent(),
     this.workspaceName = const Value.absent(),
     this.premiumSeatCount = const Value.absent(),
     this.standardSeatCount = const Value.absent(),
@@ -5759,6 +5944,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.isJoinedSeat = const Value.absent(),
+    this.seatInvitedAt = const Value.absent(),
+    this.invitedAt = const Value.absent(),
+    this.notedMemberInvites = const Value.absent(),
     this.workspaceName = const Value.absent(),
     this.premiumSeatCount = const Value.absent(),
     this.standardSeatCount = const Value.absent(),
@@ -5786,6 +5974,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
     Expression<String>? notes,
     Expression<String>? status,
     Expression<bool>? isJoinedSeat,
+    Expression<String>? seatInvitedAt,
+    Expression<String>? invitedAt,
+    Expression<String>? notedMemberInvites,
     Expression<String>? workspaceName,
     Expression<int>? premiumSeatCount,
     Expression<int>? standardSeatCount,
@@ -5812,6 +6003,10 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
       if (notes != null) 'notes': notes,
       if (status != null) 'status': status,
       if (isJoinedSeat != null) 'is_joined_seat': isJoinedSeat,
+      if (seatInvitedAt != null) 'seat_invited_at': seatInvitedAt,
+      if (invitedAt != null) 'invited_at': invitedAt,
+      if (notedMemberInvites != null)
+        'noted_member_invites': notedMemberInvites,
       if (workspaceName != null) 'workspace_name': workspaceName,
       if (premiumSeatCount != null) 'premium_seat_count': premiumSeatCount,
       if (standardSeatCount != null) 'standard_seat_count': standardSeatCount,
@@ -5839,6 +6034,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
     Value<String>? notes,
     Value<String>? status,
     Value<bool>? isJoinedSeat,
+    Value<String>? seatInvitedAt,
+    Value<String?>? invitedAt,
+    Value<String>? notedMemberInvites,
     Value<String>? workspaceName,
     Value<int>? premiumSeatCount,
     Value<int>? standardSeatCount,
@@ -5864,6 +6062,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
       notes: notes ?? this.notes,
       status: status ?? this.status,
       isJoinedSeat: isJoinedSeat ?? this.isJoinedSeat,
+      seatInvitedAt: seatInvitedAt ?? this.seatInvitedAt,
+      invitedAt: invitedAt ?? this.invitedAt,
+      notedMemberInvites: notedMemberInvites ?? this.notedMemberInvites,
       workspaceName: workspaceName ?? this.workspaceName,
       premiumSeatCount: premiumSeatCount ?? this.premiumSeatCount,
       standardSeatCount: standardSeatCount ?? this.standardSeatCount,
@@ -5927,6 +6128,15 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
     if (isJoinedSeat.present) {
       map['is_joined_seat'] = Variable<bool>(isJoinedSeat.value);
     }
+    if (seatInvitedAt.present) {
+      map['seat_invited_at'] = Variable<String>(seatInvitedAt.value);
+    }
+    if (invitedAt.present) {
+      map['invited_at'] = Variable<String>(invitedAt.value);
+    }
+    if (notedMemberInvites.present) {
+      map['noted_member_invites'] = Variable<String>(notedMemberInvites.value);
+    }
     if (workspaceName.present) {
       map['workspace_name'] = Variable<String>(workspaceName.value);
     }
@@ -5968,6 +6178,9 @@ class ClaudeTeamsCompanion extends UpdateCompanion<ClaudeTeam> {
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('isJoinedSeat: $isJoinedSeat, ')
+          ..write('seatInvitedAt: $seatInvitedAt, ')
+          ..write('invitedAt: $invitedAt, ')
+          ..write('notedMemberInvites: $notedMemberInvites, ')
           ..write('workspaceName: $workspaceName, ')
           ..write('premiumSeatCount: $premiumSeatCount, ')
           ..write('standardSeatCount: $standardSeatCount, ')
@@ -9824,6 +10037,7 @@ typedef $$DomainsTableCreateCompanionBuilder = DomainsCompanion Function({
   Value<String> mailboxEmails,
   Value<String> mailNotes,
   Value<String> registryStatus,
+  Value<String> mailboxInvites,
   Value<String> notes,
   Value<bool> isDemo,
   required DateTime createdAt,
@@ -9846,6 +10060,7 @@ typedef $$DomainsTableUpdateCompanionBuilder = DomainsCompanion Function({
   Value<String> mailboxEmails,
   Value<String> mailNotes,
   Value<String> registryStatus,
+  Value<String> mailboxInvites,
   Value<String> notes,
   Value<bool> isDemo,
   Value<DateTime> createdAt,
@@ -10003,6 +10218,11 @@ class $$DomainsTableFilterComposer
 
   ColumnFilters<String> get registryStatus => $composableBuilder(
     column: $table.registryStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mailboxInvites => $composableBuilder(
+    column: $table.mailboxInvites,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10202,6 +10422,11 @@ class $$DomainsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get mailboxInvites => $composableBuilder(
+    column: $table.mailboxInvites,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
@@ -10329,6 +10554,11 @@ class $$DomainsTableAnnotationComposer
 
   GeneratedColumn<String> get registryStatus => $composableBuilder(
     column: $table.registryStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mailboxInvites => $composableBuilder(
+    column: $table.mailboxInvites,
     builder: (column) => column,
   );
 
@@ -10490,6 +10720,7 @@ class $$DomainsTableTableManager
                 Value<String> mailboxEmails = const Value.absent(),
                 Value<String> mailNotes = const Value.absent(),
                 Value<String> registryStatus = const Value.absent(),
+                Value<String> mailboxInvites = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<bool> isDemo = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -10511,6 +10742,7 @@ class $$DomainsTableTableManager
                 mailboxEmails: mailboxEmails,
                 mailNotes: mailNotes,
                 registryStatus: registryStatus,
+                mailboxInvites: mailboxInvites,
                 notes: notes,
                 isDemo: isDemo,
                 createdAt: createdAt,
@@ -10534,6 +10766,7 @@ class $$DomainsTableTableManager
                 Value<String> mailboxEmails = const Value.absent(),
                 Value<String> mailNotes = const Value.absent(),
                 Value<String> registryStatus = const Value.absent(),
+                Value<String> mailboxInvites = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<bool> isDemo = const Value.absent(),
                 required DateTime createdAt,
@@ -10555,6 +10788,7 @@ class $$DomainsTableTableManager
                 mailboxEmails: mailboxEmails,
                 mailNotes: mailNotes,
                 registryStatus: registryStatus,
+                mailboxInvites: mailboxInvites,
                 notes: notes,
                 isDemo: isDemo,
                 createdAt: createdAt,
@@ -12132,6 +12366,9 @@ typedef $$ClaudeTeamsTableCreateCompanionBuilder =
       Value<String> notes,
       Value<String> status,
       Value<bool> isJoinedSeat,
+      Value<String> seatInvitedAt,
+      Value<String?> invitedAt,
+      Value<String> notedMemberInvites,
       Value<String> workspaceName,
       Value<int> premiumSeatCount,
       Value<int> standardSeatCount,
@@ -12158,6 +12395,9 @@ typedef $$ClaudeTeamsTableUpdateCompanionBuilder =
       Value<String> notes,
       Value<String> status,
       Value<bool> isJoinedSeat,
+      Value<String> seatInvitedAt,
+      Value<String?> invitedAt,
+      Value<String> notedMemberInvites,
       Value<String> workspaceName,
       Value<int> premiumSeatCount,
       Value<int> standardSeatCount,
@@ -12299,6 +12539,21 @@ class $$ClaudeTeamsTableFilterComposer
 
   ColumnFilters<bool> get isJoinedSeat => $composableBuilder(
     column: $table.isJoinedSeat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seatInvitedAt => $composableBuilder(
+    column: $table.seatInvitedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get invitedAt => $composableBuilder(
+    column: $table.invitedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notedMemberInvites => $composableBuilder(
+    column: $table.notedMemberInvites,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12481,6 +12736,21 @@ class $$ClaudeTeamsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get seatInvitedAt => $composableBuilder(
+    column: $table.seatInvitedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get invitedAt => $composableBuilder(
+    column: $table.invitedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notedMemberInvites => $composableBuilder(
+    column: $table.notedMemberInvites,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get workspaceName => $composableBuilder(
     column: $table.workspaceName,
     builder: (column) => ColumnOrderings(column),
@@ -12642,6 +12912,19 @@ class $$ClaudeTeamsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get seatInvitedAt => $composableBuilder(
+    column: $table.seatInvitedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get invitedAt =>
+      $composableBuilder(column: $table.invitedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get notedMemberInvites => $composableBuilder(
+    column: $table.notedMemberInvites,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get workspaceName => $composableBuilder(
     column: $table.workspaceName,
     builder: (column) => column,
@@ -12785,6 +13068,9 @@ class $$ClaudeTeamsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<bool> isJoinedSeat = const Value.absent(),
+                Value<String> seatInvitedAt = const Value.absent(),
+                Value<String?> invitedAt = const Value.absent(),
+                Value<String> notedMemberInvites = const Value.absent(),
                 Value<String> workspaceName = const Value.absent(),
                 Value<int> premiumSeatCount = const Value.absent(),
                 Value<int> standardSeatCount = const Value.absent(),
@@ -12809,6 +13095,9 @@ class $$ClaudeTeamsTableTableManager
                 notes: notes,
                 status: status,
                 isJoinedSeat: isJoinedSeat,
+                seatInvitedAt: seatInvitedAt,
+                invitedAt: invitedAt,
+                notedMemberInvites: notedMemberInvites,
                 workspaceName: workspaceName,
                 premiumSeatCount: premiumSeatCount,
                 standardSeatCount: standardSeatCount,
@@ -12835,6 +13124,9 @@ class $$ClaudeTeamsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<bool> isJoinedSeat = const Value.absent(),
+                Value<String> seatInvitedAt = const Value.absent(),
+                Value<String?> invitedAt = const Value.absent(),
+                Value<String> notedMemberInvites = const Value.absent(),
                 Value<String> workspaceName = const Value.absent(),
                 Value<int> premiumSeatCount = const Value.absent(),
                 Value<int> standardSeatCount = const Value.absent(),
@@ -12859,6 +13151,9 @@ class $$ClaudeTeamsTableTableManager
                 notes: notes,
                 status: status,
                 isJoinedSeat: isJoinedSeat,
+                seatInvitedAt: seatInvitedAt,
+                invitedAt: invitedAt,
+                notedMemberInvites: notedMemberInvites,
                 workspaceName: workspaceName,
                 premiumSeatCount: premiumSeatCount,
                 standardSeatCount: standardSeatCount,
