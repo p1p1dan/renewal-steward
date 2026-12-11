@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/dates.dart';
 import '../../core/enums.dart';
 import '../../core/mailboxes.dart';
+import '../../core/proxy_endpoint.dart';
 import '../../providers.dart';
 import '../forms/common_fields.dart';
 import '../widgets/confirm.dart';
@@ -18,6 +19,7 @@ class IpEditPage extends ConsumerStatefulWidget {
 
 class _IpEditPageState extends ConsumerState<IpEditPage> {
   final _form = GlobalKey<FormState>();
+  final _proxyLine = TextEditingController();
   final _address = TextEditingController();
   final _port = TextEditingController();
   final _username = TextEditingController();
@@ -37,6 +39,9 @@ class _IpEditPageState extends ConsumerState<IpEditPage> {
   int? _serverId;
   int? _domainId;
   var _ready = false;
+  var _suppressProxyCallback = false;
+  var _proxyLineLen = 0;
+  String? _pendingProxyPaste;
   bool get _isNew => widget.id == null;
 
   @override
@@ -72,6 +77,8 @@ class _IpEditPageState extends ConsumerState<IpEditPage> {
 
   @override
   void dispose() {
+    _pendingProxyPaste = null;
+    _proxyLine.dispose();
     _address.dispose();
     _port.dispose();
     _username.dispose();
@@ -94,7 +101,94 @@ class _IpEditPageState extends ConsumerState<IpEditPage> {
     return null;
   }
 
+  void _onProxyLineChanged(String value) {
+    if (_suppressProxyCallback) return;
+    final delta = value.length - _proxyLineLen;
+    _proxyLineLen = value.length;
+    if (delta <= 1 || value.trim().isEmpty) return;
+    _pendingProxyPaste = value;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _flushPendingProxyPaste(),
+    );
+  }
+
+  void _flushPendingProxyPaste() {
+    final snapshot = _pendingProxyPaste;
+    _pendingProxyPaste = null;
+    if (!mounted || snapshot == null || _proxyLine.text != snapshot) return;
+    final parsed = _takeProxyLine(snapshot);
+    if (parsed == null) {
+      if (_looksLikeProxyAttempt(snapshot)) {
+        showToast(context, '无法识别这串代理地址');
+      }
+      return;
+    }
+    showToast(context, '已填入${_filledSummary(parsed)}');
+  }
+
+  void _parseProxyLine() {
+    _pendingProxyPaste = null;
+    final raw = _proxyLine.text;
+    if (raw.trim().isEmpty) {
+      showToast(context, '请先粘贴或输入代理地址');
+      return;
+    }
+    final parsed = _takeProxyLine(raw);
+    if (parsed == null) {
+      showToast(context, '无法识别这串代理地址');
+      return;
+    }
+    showToast(context, '已填入${_filledSummary(parsed)}');
+  }
+
+  /// Writes a recognized line into the existing fields.
+  /// Returns null without changing those fields when [raw] does not parse.
+  ParsedProxyEndpoint? _takeProxyLine(String raw) {
+    final parsed = parseProxyEndpoint(raw);
+    if (parsed == null) return null;
+    _writeParsed(parsed);
+    return parsed;
+  }
+
+  void _writeParsed(ParsedProxyEndpoint parsed) {
+    _address.text = parsed.host;
+    _port.text = parsed.port.toString();
+    if (parsed.protocol != null) _protocol.text = parsed.protocol!;
+    if (parsed.hasAuth) {
+      _username.text = parsed.username;
+      _password.text = parsed.password;
+    }
+    _suppressProxyCallback = true;
+    _proxyLine.clear();
+    _proxyLineLen = 0;
+    _suppressProxyCallback = false;
+  }
+
+  String _filledSummary(ParsedProxyEndpoint parsed) {
+    final parts = <String>[
+      if (parsed.protocol != null) '协议',
+      '地址',
+      '端口',
+      if (parsed.hasAuth) '登录信息',
+    ];
+    return parts.join('、');
+  }
+
+  bool _looksLikeProxyAttempt(String raw) {
+    final text = raw.trim();
+    if (text.contains('://') || text.contains('@')) return true;
+    return ':'.allMatches(text).length >= 2;
+  }
+
   Future<void> _save() async {
+    if (_proxyLine.text.trim().isNotEmpty) {
+      final parsed = parseProxyEndpoint(_proxyLine.text);
+      if (parsed == null) {
+        showToast(context, '无法识别这串代理地址');
+        return;
+      }
+      _writeParsed(parsed);
+    }
     if (!_form.currentState!.validate()) return;
     final repo = ref.read(repositoryProvider);
     final fee = optionalAmount(_fee.text);
@@ -162,6 +256,29 @@ class _IpEditPageState extends ConsumerState<IpEditPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
           children: [
+            const FieldLabel('粘贴代理地址'),
+            AppTextField(
+              controller: _proxyLine,
+              hint: 'socks5://主机:端口:用户名:密码',
+              maxLines: 3,
+              keyboardType: TextInputType.visiblePassword,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: _onProxyLineChanged,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _parseProxyLine,
+              child: const Text('解析并填入'),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '粘贴整串会自动填入下方字段，也可点「解析并填入」。之后仍可手改再保存。',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).hintColor),
+              ),
+            ),
             const FieldLabel('IP 地址', required: true),
             AppTextField(controller: _address, hint: 'IPv4 或 IPv6', validator: requiredText, keyboardType: TextInputType.visiblePassword),
             const FieldLabel('端口'),

@@ -43,6 +43,8 @@ class AppTextField extends StatelessWidget {
     this.prefix,
     this.enabled = true,
     this.obscureText = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   final TextEditingController controller;
@@ -57,6 +59,8 @@ class AppTextField extends StatelessWidget {
   final Widget? prefix;
   final bool enabled;
   final bool obscureText;
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +70,8 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       maxLines: obscureText ? 1 : maxLines,
       obscureText: obscureText,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
       validator: validator,
       inputFormatters: inputFormatters,
       textInputAction: textInputAction ?? TextInputAction.next,
